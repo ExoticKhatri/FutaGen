@@ -1,69 +1,189 @@
-import Image from "next/image";
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { GENERATOR_CONFIG } from "@/lib/config";
+import { seedLengthForCount } from "@/lib/seedEngine";
+import { buildImagePrompt } from "@/lib/promptBuilder";
+import { enhanceImagePrompt } from "@/actions/enhance_prompt";
+import { enhanceImagePromptGemini } from "@/actions/enhance_prompt_gemini";
+import { generateDemonLadyImage } from "@/actions/generate_image";
+import { generateDemonLadyImageOpenAI } from "@/actions/generate_image_openai";
+import SeedEditor from "@/components/Controls/SeedEditor";
+import CompositionSelector from "@/components/Controls/CompositionSelector";
+import TraitGrid from "@/components/Controls/TraitSelector";
+import ViewPanel, { ViewTab } from "@/components/view/ViewPanel";
+import TabHeader from "@/components/view/TabHeader";
+import SettingsModal from "@/components/dock/SettingsModal";
+import { Dock } from "@/components/Dock";
+import { TraitTitles } from "@/types/data";
+import { useAppSettings } from "@/lib/useAppSettings";
+import { OutputImage } from "@/components/view/OutputTab";
+
+interface SeedEditorHandle {
+  triggerRandomize: () => void;
+}
+
+const CHARACTER_COUNT = GENERATOR_CONFIG.SEED.MIN_CHARACTERS;
 
 export default function Home() {
+  const [seed, setSeed] = useState("");
+  const [comp, setComp] = useState(GENERATOR_CONFIG.COMPOSITIONS[0].id);
+  const [traitTitles, setTraitTitles] = useState<TraitTitles | null>(null);
+
+  const [activeTab, setActiveTab] = useState<ViewTab>("traits");
+  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
+  const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
+  const [promptError, setPromptError] = useState<string | null>(null);
+
+  const [images, setImages] = useState<OutputImage[]>([]);
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { settings, saveSettings, envKeys } = useAppSettings();
+
+  // Dev/preview toggle: forces every control into its disabled state on demand.
+  const [previewLocked, setPreviewLocked] = useState(false);
+
+  const seedEditorRef = useRef<SeedEditorHandle>(null);
+
+  const compositionLabel = GENERATOR_CONFIG.COMPOSITIONS.find((c) => c.id === comp)?.label ?? comp;
+  // Only one art style is enabled right now — use it directly until a StyleSelector exists.
+  const artStyleLabel = GENERATOR_CONFIG.ART_STYLES.find((s) => s.enabled)?.label ?? "";
+
+  const semiPrompt = useMemo(
+    () => buildImagePrompt({ artStyleLabel, compositionLabel, compositionId: comp, traitTitles }),
+    [artStyleLabel, compositionLabel, comp, traitTitles]
+  );
+
+  const isGenerating = isGeneratingPrompt || isGeneratingImage;
+  const controlsDisabled = isGenerating || previewLocked;
+
+  const handleReroll = () => {
+    if (controlsDisabled) return;
+    seedEditorRef.current?.triggerRandomize();
+  };
+
+  // Returns the enhanced prompt on success, or null on failure — never relies on
+  // React state having flushed, so callers can chain straight into image generation.
+  const runPromptGeneration = async (): Promise<string | null> => {
+    setIsGeneratingPrompt(true);
+    setPromptError(null);
+
+    const result =
+      settings.promptProvider === "gemini"
+        ? await enhanceImagePromptGemini(semiPrompt, settings.geminiKey)
+        : await enhanceImagePrompt(semiPrompt, settings.openaiKey);
+
+    if (result.error) {
+      setPromptError(result.error);
+      setIsGeneratingPrompt(false);
+      return null;
+    }
+    setEnhancedPrompt(result.prompt);
+    setIsGeneratingPrompt(false);
+    return result.prompt;
+  };
+
+  const runImageGeneration = async (prompt: string) => {
+    setIsGeneratingImage(true);
+    setImageError(null);
+
+    const result =
+      settings.imageProvider === "gemini"
+        ? await generateDemonLadyImage(prompt, settings.geminiKey, settings.imageCount)
+        : await generateDemonLadyImageOpenAI(prompt, settings.openaiKey, settings.imageCount);
+
+    if (result.error) {
+      setImageError(result.error);
+    } else {
+      setImages(result.images);
+    }
+    setIsGeneratingImage(false);
+  };
+
+  const handleGeneratePrompt = async () => {
+    await runPromptGeneration();
+  };
+
+  const handleGenerateImage = async () => {
+    await runImageGeneration(enhancedPrompt ?? semiPrompt);
+  };
+
+  // Dock's single "Generate" button: run prompt generation, then feed its fresh
+  // result straight into image generation (falls back to the semi prompt if
+  // prompt enhancement failed), and jump to the Output tab to show progress.
+  const handleGenerateFull = async () => {
+    setActiveTab("output");
+    const finalPrompt = await runPromptGeneration();
+    await runImageGeneration(finalPrompt ?? semiPrompt);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 pb-24 md:h-dvh md:flex-row md:overflow-hidden md:pb-4">
+      {/* Review panel — on top when stacked (mobile), on the right on desktop. */}
+      <section className="order-1 flex w-full flex-col md:order-2 md:h-full md:min-h-0 md:w-2/3">
+        <TabHeader activeTab={activeTab} onChange={setActiveTab} />
+
+        <ViewPanel
+          seed={seed}
+          compositionLabel={compositionLabel}
+          artStyleLabel={artStyleLabel}
+          traitTitles={traitTitles}
+          semiPrompt={semiPrompt}
+          activeTab={activeTab}
+          enhancedPrompt={enhancedPrompt}
+          isGeneratingPrompt={isGeneratingPrompt}
+          promptError={promptError}
+          onGeneratePrompt={handleGeneratePrompt}
+          images={images}
+          isGeneratingImage={isGeneratingImage}
+          imageError={imageError}
+          onGenerateImage={handleGenerateImage}
+          forceLocked={previewLocked}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        <Dock
+          onReroll={handleReroll}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onGenerate={handleGenerateFull}
+          isGenerating={isGenerating}
+          previewLocked={previewLocked}
+          onTogglePreviewLock={() => setPreviewLocked((v) => !v)}
+        />
+      </section>
+
+      {/* Control panel — below the review panel when stacked, on the left on desktop. */}
+      <section className="order-2 w-full space-y-6 md:order-1 md:h-full md:min-h-0 md:w-1/3 md:overflow-y-auto md:pt-2">
+        <SeedEditor
+          ref={seedEditorRef}
+          onSeedUpdate={setSeed}
+          currentSeed={seed}
+          maxLength={seedLengthForCount(CHARACTER_COUNT)}
+          characterCount={CHARACTER_COUNT}
+          disable={controlsDisabled}
+        />
+
+        <CompositionSelector activeId={comp} setComp={setComp} disable={controlsDisabled} />
+
+        <TraitGrid
+          seed={seed}
+          onSeedChange={setSeed}
+          characterCount={CHARACTER_COUNT}
+          activeCharacterIndex={0}
+          onActiveCharacterChange={() => {}}
+          onResolvedTitles={setTraitTitles}
+          disabled={controlsDisabled}
+        />
+      </section>
+
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        settings={settings}
+        onSave={saveSettings}
+        envKeys={envKeys}
+      />
     </div>
   );
 }
