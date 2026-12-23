@@ -1,6 +1,6 @@
 "use server";
 
-import { DEFAULT_OPENAI_IMAGE_MODEL, GenerateImageResult, requestGeneratedImage } from "@/lib/openaiImage";
+import { DEFAULT_OPENAI_IMAGE_MODEL, GenerateImageResult, requestGeneratedImage } from "@/lib/image/openaiImage";
 
 /** Generates one or more images from the final (AI-enhanced) prompt via the OpenAI Images API. */
 export async function generateDemonLadyImageOpenAI(

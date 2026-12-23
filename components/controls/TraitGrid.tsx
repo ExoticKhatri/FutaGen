@@ -13,8 +13,8 @@ import {
   getEnabledTraitCategories,
   getEnabledSpecialSlotCount,
   resolveTraitIndex,
-} from "@/lib/seedEngine";
-import { buildCharacterResolution } from "@/lib/traitResolver";
+} from "@/lib/seed/seedEngine";
+import { buildCharacterResolution } from "@/lib/seed/traitResolver";
 import { MappedTraits, TraitTitles } from "@/types/data";
 import TraitDropdown, { DropdownOption } from "./TraitDropdown";
 

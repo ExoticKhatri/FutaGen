@@ -2,7 +2,7 @@
  * Global Configuration for Seed Engine
  */
 
-import { ART_STYLES } from './artStyles';
+import { ART_STYLES } from '../artStyles';
 
 export const FEATURE_FLAGS = {
   // When true: includes per-trait descriptions (from data/demonlady/) in the prompt.

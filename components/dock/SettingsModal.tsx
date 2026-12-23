@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check, Eye, EyeOff, ImageIcon, Images, KeyRound, Sparkles, X } from "lucide-react";
-import { AiProvider, MAX_IMAGE_COUNT, MIN_IMAGE_COUNT } from "@/lib/appSettings";
-import { AppSettings } from "@/lib/useAppSettings";
+import { AiProvider, MAX_IMAGE_COUNT, MIN_IMAGE_COUNT } from "@/lib/settings/appSettings";
+import { AppSettings } from "@/hooks/useAppSettings";
 import { EnvKeyAvailability } from "@/actions/check_env_keys";
 
 interface SettingsModalProps {
@@ -124,12 +124,18 @@ export default function SettingsModal({ open, onClose, settings, onSave, envKeys
   const [draft, setDraft] = useState<AppSettings>(settings);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
+  // Resync the draft from the latest settings right when the modal opens —
+  // adjusting state during render (React's recommended pattern, state-only so
+  // it stays React Compiler-safe) instead of an effect avoids the extra
+  // render/commit a useEffect-based reset would cause.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (open) {
       setDraft(settings);
       setSaved(false);
     }
-  }, [open, settings]);
+  }
 
   if (!open) return null;
 

@@ -1,18 +1,13 @@
+import { clampImageCount } from "@/lib/settings/appSettings";
+import { GeneratedImage, GenerateImageResult } from "./types";
+
+export type { GeneratedImage, GenerateImageResult };
+
 /** Latest Gemini image generation model (Nano Banana 3), called via the Interactions API. */
 export const DEFAULT_GEMINI_IMAGE_MODEL = "gemini-nano-banana-3";
 
 const INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
 const API_REVISION = "2026-05-20";
-
-export interface GeneratedImage {
-  imageBase64: string;
-  mimeType: string;
-}
-
-export interface GenerateImageResult {
-  images: GeneratedImage[];
-  error: string | null;
-}
 
 interface InteractionContentBlock {
   type: string;
@@ -93,7 +88,7 @@ export async function requestGeneratedImage(
     return { images: [], error: "Nothing to generate — the prompt is empty." };
   }
 
-  const clampedCount = Math.max(1, Math.min(10, count));
+  const clampedCount = clampImageCount(count);
   const results = await Promise.all(
     Array.from({ length: clampedCount }, () => requestSingleGeneratedImage(trimmed, apiKey, model))
   );

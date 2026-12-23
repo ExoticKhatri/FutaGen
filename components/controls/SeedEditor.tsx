@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Hash, RefreshCcw, TriangleAlert } from "lucide-react";
-import { generateRandomSeed } from "@/utils/seedGen";
+import { generateRandomSeed } from "@/lib/seed/seedGen";
 import CopyButton from "@/components/view/CopyButton";
 import { useClipboard } from "@/components/view/useClipboard";
 

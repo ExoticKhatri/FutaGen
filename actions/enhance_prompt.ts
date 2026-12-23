@@ -1,6 +1,6 @@
 "use server";
 
-import { DEFAULT_OPENAI_MODEL, EnhancePromptResult, requestEnhancedPrompt } from "@/lib/promptEnhancer";
+import { DEFAULT_OPENAI_MODEL, EnhancePromptResult, requestEnhancedPrompt } from "@/lib/prompt/promptEnhancer";
 
 /**
  * Sends the semi-generated prompt to OpenAI to produce a detailed, rule-compliant image prompt.

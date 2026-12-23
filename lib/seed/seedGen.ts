@@ -1,4 +1,4 @@
-import { seedLengthForCount } from "@/lib/seedEngine";
+import { seedLengthForCount } from "./seedEngine";
 
 const CHARS = "0123456789abcdefghijklmnopqrstuvwxyz";
 

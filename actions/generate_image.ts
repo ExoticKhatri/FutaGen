@@ -1,6 +1,6 @@
 "use server";
 
-import { DEFAULT_GEMINI_IMAGE_MODEL, GenerateImageResult, requestGeneratedImage } from "@/lib/geminiImage";
+import { DEFAULT_GEMINI_IMAGE_MODEL, GenerateImageResult, requestGeneratedImage } from "@/lib/image/geminiImage";
 
 /** Generates one or more images from the final (AI-enhanced) prompt via the Gemini API. */
 export async function generateDemonLadyImage(

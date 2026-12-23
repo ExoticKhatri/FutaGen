@@ -1,17 +1,12 @@
+import { clampImageCount } from "@/lib/settings/appSettings";
+import { GeneratedImage, GenerateImageResult } from "./types";
+
+export type { GeneratedImage, GenerateImageResult };
+
 /** Highest-quality OpenAI image generation model. */
 export const DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst";
 
 const IMAGES_URL = "https://api.openai.com/v1/images/generations";
-
-export interface GeneratedImage {
-  imageBase64: string;
-  mimeType: string;
-}
-
-export interface GenerateImageResult {
-  images: GeneratedImage[];
-  error: string | null;
-}
 
 /** Calls the OpenAI Images API to generate one or more images from a text prompt. */
 export async function requestGeneratedImage(
@@ -37,7 +32,7 @@ export async function requestGeneratedImage(
         prompt: trimmed,
         size: "1024x1536",
         quality: "high",
-        n: Math.max(1, Math.min(10, count)),
+        n: clampImageCount(count),
       }),
     });
 

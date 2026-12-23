@@ -1,6 +1,6 @@
 import { TraitCategory, TraitVariant } from "@/types/traits";
 import { MappedTraits, TraitTitles } from "@/types/data";
-import { decodeSeed, getNumSpecialTraits, resolveTraitIndex } from "@/lib/seedEngine";
+import { decodeSeed, getNumSpecialTraits, resolveTraitIndex } from "./seedEngine";
 
 export type TraitLibrary = Partial<Record<TraitCategory, TraitVariant[]>>;
 

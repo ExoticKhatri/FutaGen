@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { loadEncryptedItem, saveEncryptedItem } from "@/lib/secureStorage";
+import { loadEncryptedItem, saveEncryptedItem } from "@/lib/settings/secureStorage";
 import { checkEnvKeyAvailability, EnvKeyAvailability } from "@/actions/check_env_keys";
 import {
-  AiProvider,
+  AppSettings,
   DEFAULT_IMAGE_COUNT,
   DEFAULT_IMAGE_PROVIDER,
   DEFAULT_PROMPT_PROVIDER,
@@ -15,15 +15,11 @@ import {
   PROMPT_PROVIDER_STORAGE_KEY,
   clampImageCount,
   isAiProvider,
-} from "@/lib/appSettings";
+} from "@/lib/settings/appSettings";
 
-export interface AppSettings {
-  openaiKey: string;
-  geminiKey: string;
-  promptProvider: AiProvider;
-  imageProvider: AiProvider;
-  imageCount: number;
-}
+// Re-exported so existing imports of `AppSettings` from this hook keep working —
+// the type itself now lives in lib/settings/appSettings.ts (see services/aiService.ts).
+export type { AppSettings };
 
 const INITIAL_SETTINGS: AppSettings = {
   openaiKey: "",

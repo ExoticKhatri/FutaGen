@@ -21,6 +21,16 @@ export const IMAGE_COUNT_STORAGE_KEY = "futagen:image_count";
 
 export type AiProvider = "openai" | "gemini";
 
+/** The full shape of a user's persisted settings — the domain type both the
+ *  settings hook and the AI service share, so neither has to import the other. */
+export interface AppSettings {
+  openaiKey: string;
+  geminiKey: string;
+  promptProvider: AiProvider;
+  imageProvider: AiProvider;
+  imageCount: number;
+}
+
 // GPT everywhere by default.
 export const DEFAULT_PROMPT_PROVIDER: AiProvider = "openai";
 export const DEFAULT_IMAGE_PROVIDER: AiProvider = "openai";

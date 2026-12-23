@@ -1,22 +1,19 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { GENERATOR_CONFIG } from "@/lib/config";
-import { seedLengthForCount } from "@/lib/seedEngine";
-import { buildImagePrompt } from "@/lib/promptBuilder";
-import { enhanceImagePrompt } from "@/actions/enhance_prompt";
-import { enhanceImagePromptGemini } from "@/actions/enhance_prompt_gemini";
-import { generateDemonLadyImage } from "@/actions/generate_image";
-import { generateDemonLadyImageOpenAI } from "@/actions/generate_image_openai";
-import SeedEditor from "@/components/Controls/SeedEditor";
-import CompositionSelector from "@/components/Controls/CompositionSelector";
-import TraitGrid from "@/components/Controls/TraitSelector";
+import { GENERATOR_CONFIG } from "@/lib/seed/config";
+import { seedLengthForCount } from "@/lib/seed/seedEngine";
+import { buildImagePrompt } from "@/lib/prompt/promptBuilder";
+import { generatePrompt, generateImages } from "@/services/aiService";
+import SeedEditor from "@/components/controls/SeedEditor";
+import CompositionSelector from "@/components/controls/CompositionSelector";
+import TraitGrid from "@/components/controls/TraitGrid";
 import ViewPanel, { ViewTab } from "@/components/view/ViewPanel";
 import TabHeader from "@/components/view/TabHeader";
 import SettingsModal from "@/components/dock/SettingsModal";
-import { Dock } from "@/components/Dock";
+import { Dock } from "@/components/dock/Dock";
 import { TraitTitles } from "@/types/data";
-import { useAppSettings } from "@/lib/useAppSettings";
+import { useAppSettings } from "@/hooks/useAppSettings";
 import { OutputImage } from "@/components/view/OutputTab";
 
 interface SeedEditorHandle {
@@ -70,10 +67,7 @@ export default function Home() {
     setIsGeneratingPrompt(true);
     setPromptError(null);
 
-    const result =
-      settings.promptProvider === "gemini"
-        ? await enhanceImagePromptGemini(semiPrompt, settings.geminiKey)
-        : await enhanceImagePrompt(semiPrompt, settings.openaiKey);
+    const result = await generatePrompt(semiPrompt, settings);
 
     if (result.error) {
       setPromptError(result.error);
@@ -89,10 +83,7 @@ export default function Home() {
     setIsGeneratingImage(true);
     setImageError(null);
 
-    const result =
-      settings.imageProvider === "gemini"
-        ? await generateDemonLadyImage(prompt, settings.geminiKey, settings.imageCount)
-        : await generateDemonLadyImageOpenAI(prompt, settings.openaiKey, settings.imageCount);
+    const result = await generateImages(prompt, settings);
 
     if (result.error) {
       setImageError(result.error);

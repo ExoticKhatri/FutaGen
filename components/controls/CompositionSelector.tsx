@@ -1,5 +1,5 @@
 import { Focus, Fullscreen, Layout, Scan, ZoomIn } from "lucide-react";
-import { GENERATOR_CONFIG } from "@/lib/config";
+import { GENERATOR_CONFIG } from "@/lib/seed/config";
 
 interface CompProps {
   activeId: string;
