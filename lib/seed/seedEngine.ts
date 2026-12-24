@@ -162,6 +162,20 @@ export function encodeSpecialSlot(
 }
 
 /**
+ * Reads a special slot's raw 2-char segment directly by its physical offset,
+ * regardless of whether special_count currently considers it active. Lets a
+ * locked-but-currently-inactive slot still be restored verbatim on reroll.
+ */
+export function getRawSpecialSlot(seed: string, characterIndex: number, slotIndex: number): string {
+  const { special_slots } = GENERATOR_CONFIG.SEED.TRAIT_MAP;
+  const slot = special_slots[slotIndex];
+  if (!slot) return "";
+
+  const base = unitOffset(characterIndex, slot.offset);
+  return seed.substring(base, base + slot.length).toUpperCase();
+}
+
+/**
  * How many special slots are actually selectable right now (0–3).
  * Mirrors the `enabled` flags on TRAIT_MAP.special_slots.
  */

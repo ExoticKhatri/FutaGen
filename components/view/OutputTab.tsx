@@ -40,22 +40,22 @@ export default function OutputTab({ images, isGenerating, error, canGenerate, on
       )}
 
       {images.length > 0 ? (
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
-          <div className={`grid gap-3 ${images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
-            {images.map((image, index) => (
-              <div
-                key={index}
-                className="aspect-[2/3] overflow-hidden rounded-sm border border-border bg-surface-raised"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`data:${image.mimeType};base64,${image.imageBase64}`}
-                  alt={`Generated character ${index + 1}`}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-            ))}
-          </div>
+        <div
+          className={`flex-1 min-h-0 grid gap-3 ${images.length > 1 ? "grid-cols-2 auto-rows-fr" : "grid-cols-1"}`}
+        >
+          {images.map((image, index) => (
+            <div
+              key={index}
+              className="min-h-0 min-w-0 flex items-center justify-center overflow-hidden rounded-sm border border-border bg-surface-raised"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`data:${image.mimeType};base64,${image.imageBase64}`}
+                alt={`Generated character ${index + 1}`}
+                className="max-h-full max-w-full w-auto h-auto object-contain"
+              />
+            </div>
+          ))}
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex items-center justify-center rounded-sm border border-dashed border-border bg-surface-raised overflow-hidden">

@@ -23,4 +23,12 @@ export const HORNS_TITLES = [
   "Ivory Horns",
   "Jagged Horns",
   "Antler Horns",
+  "Crystal Horns",
+  "Fused Horns",
+  "Asymmetric Horns",
+  "Crown Horns",
+  "Flame Horns",
+  "Bone Horns",
+  "Segmented Horns",
+  "Velvet Horns",
 ] as const;

@@ -33,6 +33,12 @@ interface TraitGridProps {
   onResolvedAllTraits?: (traits: MappedTraits[]) => void;
   onResolvedAllTitles?: (titles: TraitTitles[]) => void;
   disabled?: boolean;
+  /** Which standard categories are locked — reroll skips these */
+  lockedCats: ReadonlySet<Exclude<TraitCategory, "special">>;
+  onToggleCatLock: (cat: Exclude<TraitCategory, "special">) => void;
+  /** Which special slots (by index) are locked — reroll skips these */
+  lockedSpecialSlots: ReadonlySet<number>;
+  onToggleSpecialLock: (slotIndex: number) => void;
 }
 
 /** The enabled standard trait categories (everything except 'special', and
@@ -64,6 +70,10 @@ export default function TraitGrid({
   onResolvedAllTraits,
   onResolvedAllTitles,
   disabled,
+  lockedCats,
+  onToggleCatLock,
+  lockedSpecialSlots,
+  onToggleSpecialLock,
 }: TraitGridProps) {
   // ── 1. Trait data is static and local — no fetch/loading step needed ───
   const library: Partial<Record<TraitCategory, TraitVariant[]>> = TRAIT_LIBRARY;
@@ -157,6 +167,8 @@ export default function TraitGrid({
     if (selectedBase36 === "") {
       // User picked NOT SELECTED → trim count down to this slot index
       newSeed = encodeSpecialCount(newSeed, activeCharacterIndex, slotIndex);
+      // Nothing left to preserve on reroll — a locked-but-empty slot is meaningless.
+      if (lockedSpecialSlots.has(slotIndex)) onToggleSpecialLock(slotIndex);
     } else {
       // Write the chosen variant into the slot
       newSeed = encodeSpecialSlot(newSeed, activeCharacterIndex, slotIndex, selectedBase36);
@@ -214,21 +226,29 @@ export default function TraitGrid({
               options={options.length ? options : [{ value: "", label: "— NO DATA —" }]}
               onChange={(val) => handleStandardChange(cat, val)}
               disabled={disabled}
+              locked={lockedCats.has(cat)}
+              onToggleLock={() => onToggleCatLock(cat)}
             />
           );
         })}
 
-        {Array.from({ length: ENABLED_SPECIAL_SLOTS }, (_, idx) => (
-          <TraitDropdown
-            key={`spec-${idx}`}
-            label={`SPECIAL_0${idx + 1}`}
-            value={resolvedValues[`special_${idx}`] ?? ""}
-            options={specialOptions}
-            onChange={(val) => handleSpecialChange(idx, val)}
-            disabled={disabled}
-            accent
-          />
-        ))}
+        {Array.from({ length: ENABLED_SPECIAL_SLOTS }, (_, idx) => {
+          const isEmpty = (resolvedValues[`special_${idx}`] ?? "") === "";
+          return (
+            <TraitDropdown
+              key={`spec-${idx}`}
+              label={`SPECIAL_0${idx + 1}`}
+              value={resolvedValues[`special_${idx}`] ?? ""}
+              options={specialOptions}
+              onChange={(val) => handleSpecialChange(idx, val)}
+              disabled={disabled}
+              accent
+              locked={lockedSpecialSlots.has(idx)}
+              onToggleLock={() => onToggleSpecialLock(idx)}
+              lockDisabled={isEmpty}
+            />
+          );
+        })}
       </div>
     </div>
   );

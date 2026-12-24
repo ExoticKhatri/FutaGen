@@ -14,10 +14,13 @@ interface SeedEditorProps {
   /** How many characters the randomize button should generate traits for */
   characterCount: number;
   disable?: boolean;
+  /** Overrides the default full-random generator — lets the parent preserve
+   *  locked traits by re-applying them onto a freshly generated seed. */
+  buildRandomSeed?: () => string;
 }
 
 const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
-  const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false } = props;
+  const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false, buildRandomSeed } = props;
 
   // Initialize with currentSeed if available, otherwise empty
   const [internalSeed, setInternalSeed] = useState(currentSeed || "");
@@ -48,10 +51,10 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
   const handleRandomize = useCallback(() => {
     if (disable) return;
 
-    const newSeed = generateRandomSeed(characterCount);
+    const newSeed = buildRandomSeed ? buildRandomSeed() : generateRandomSeed(characterCount);
     setInternalSeed(newSeed);
     onSeedUpdateRef.current(newSeed);
-  }, [disable, characterCount]);
+  }, [disable, characterCount, buildRandomSeed]);
 
   useImperativeHandle(ref, () => ({
     triggerRandomize: () => {
@@ -103,7 +106,7 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
         </div>
       </div>
 
-      <div className={`relative overflow-hidden rounded-sm border transition-all ${
+      <div className={`relative overflow-hidden rounded-[18px] border transition-all ${
         disable
           ? "border-border bg-surface-raised/50 cursor-not-allowed"
           : "border-border bg-surface-raised focus-within:border-accent/30"
@@ -112,20 +115,20 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
           value={internalSeed}
           onChange={handleChange}
           disabled={disable}
-          className="w-full h-22 bg-transparent p-4 pb-12 text-[13px] font-mono text-accent leading-relaxed uppercase outline-none resize-none selection:bg-accent/20 disabled:cursor-not-allowed"
+          className="w-full h-22 bg-transparent p-4 pb-12 text-[14px] font-mono text-accent leading-relaxed uppercase outline-none resize-none selection:bg-accent/20 disabled:cursor-not-allowed"
           spellCheck={false}
           placeholder={disable ? "SYSTEM_LOCKED..." : "AWAITING_SYSTEM_SEED..."}
         />
 
-        <div className="absolute bottom-2 right-2 z-10">
+        <div className="absolute bottom-3 right-3 z-10">
           <button
             type="button"
             onClick={handleRandomize}
             disabled={disable}
             title={disable ? "System Locked" : "Internal Randomize"}
-            className={`p-2 transition-all group rounded-sm shadow-2xl ${
+            className={`group flex p-2 items-center justify-center rounded-xl transition-all ${
               disable
-                ? "bg-surface-raised text-muted border-border cursor-not-allowed"
+                ? "bg-surface-raised text-muted border border-border cursor-not-allowed"
                 : "bg-accent/5 border border-accent/10 hover:bg-accent hover:text-accent-foreground"
             }`}
           >

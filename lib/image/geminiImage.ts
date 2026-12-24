@@ -1,4 +1,5 @@
 import { clampImageCount } from "@/lib/settings/appSettings";
+import { DEFAULT_ASPECT_RATIO_ID, getAspectRatio } from "./aspectRatio";
 import { GeneratedImage, GenerateImageResult } from "./types";
 
 export type { GeneratedImage, GenerateImageResult };
@@ -29,9 +30,13 @@ interface SingleImageResult {
 async function requestSingleGeneratedImage(
   trimmedPrompt: string,
   apiKey: string,
-  model: string
+  model: string,
+  aspectRatioId: string
 ): Promise<SingleImageResult> {
   try {
+    // "auto" has no geminiRatio — omit response_format so Gemini picks its own default.
+    const geminiRatio = getAspectRatio(aspectRatioId).geminiRatio;
+
     const response = await fetch(INTERACTIONS_URL, {
       method: "POST",
       headers: {
@@ -42,6 +47,7 @@ async function requestSingleGeneratedImage(
       body: JSON.stringify({
         model,
         input: [{ type: "text", text: trimmedPrompt }],
+        ...(geminiRatio ? { response_format: { aspect_ratio: geminiRatio } } : {}),
       }),
     });
 
@@ -81,7 +87,8 @@ export async function requestGeneratedImage(
   prompt: string,
   apiKey: string,
   model: string = DEFAULT_GEMINI_IMAGE_MODEL,
-  count: number = 1
+  count: number = 1,
+  aspectRatioId: string = DEFAULT_ASPECT_RATIO_ID
 ): Promise<GenerateImageResult> {
   const trimmed = prompt.trim();
   if (!trimmed) {
@@ -90,7 +97,7 @@ export async function requestGeneratedImage(
 
   const clampedCount = clampImageCount(count);
   const results = await Promise.all(
-    Array.from({ length: clampedCount }, () => requestSingleGeneratedImage(trimmed, apiKey, model))
+    Array.from({ length: clampedCount }, () => requestSingleGeneratedImage(trimmed, apiKey, model, aspectRatioId))
   );
 
   const images = results.map((r) => r.image).filter((img): img is GeneratedImage => img !== null);

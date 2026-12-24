@@ -18,8 +18,12 @@ export async function generatePrompt(semiPrompt: string, settings: AppSettings):
     : enhanceImagePrompt(semiPrompt, settings.openaiKey);
 }
 
-export async function generateImages(prompt: string, settings: AppSettings): Promise<GenerateImageResult> {
+export async function generateImages(
+  prompt: string,
+  settings: AppSettings,
+  aspectRatioId: string
+): Promise<GenerateImageResult> {
   return settings.imageProvider === "gemini"
-    ? generateDemonLadyImage(prompt, settings.geminiKey, settings.imageCount)
-    : generateDemonLadyImageOpenAI(prompt, settings.openaiKey, settings.imageCount);
+    ? generateDemonLadyImage(prompt, settings.geminiKey, settings.imageCount, aspectRatioId)
+    : generateDemonLadyImageOpenAI(prompt, settings.openaiKey, settings.imageCount, aspectRatioId);
 }

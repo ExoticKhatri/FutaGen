@@ -1,4 +1,5 @@
 import { clampImageCount } from "@/lib/settings/appSettings";
+import { DEFAULT_ASPECT_RATIO_ID, getAspectRatio } from "./aspectRatio";
 import { GeneratedImage, GenerateImageResult } from "./types";
 
 export type { GeneratedImage, GenerateImageResult };
@@ -13,7 +14,8 @@ export async function requestGeneratedImage(
   prompt: string,
   apiKey: string,
   model: string = DEFAULT_OPENAI_IMAGE_MODEL,
-  count: number = 1
+  count: number = 1,
+  aspectRatioId: string = DEFAULT_ASPECT_RATIO_ID
 ): Promise<GenerateImageResult> {
   const trimmed = prompt.trim();
   if (!trimmed) {
@@ -30,7 +32,7 @@ export async function requestGeneratedImage(
       body: JSON.stringify({
         model,
         prompt: trimmed,
-        size: "1024x1536",
+        size: getAspectRatio(aspectRatioId).openaiSize,
         quality: "high",
         n: clampImageCount(count),
       }),
