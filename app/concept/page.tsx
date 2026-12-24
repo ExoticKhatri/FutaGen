@@ -10,7 +10,6 @@ import { useState } from "react";
 import BodyPanel from "@/components/controls/body/BodyPanel";
 import { DEFAULT_BODY, deriveMetrics, type BodyControl, type BodyValues } from "@/lib/body/model";
 import { buildBodySection } from "@/lib/body/prompt";
-import { rollBody } from "@/lib/body/roll";
 import { encodeBody } from "@/lib/body/seed";
 
 export default function BodySandboxPage() {
@@ -38,7 +37,6 @@ export default function BodySandboxPage() {
           onChange={(patch) => setBody((prev) => ({ ...prev, ...patch }))}
           locked={locked}
           onToggleLock={toggleLock}
-          onReroll={() => setBody(rollBody(body, locked))}
         />
         <section className="space-y-2 rounded-2xl border border-accent/20 bg-accent/5 p-5">
           <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/90">

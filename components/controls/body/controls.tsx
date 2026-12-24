@@ -209,7 +209,7 @@ export function XYPad({ grid, x, y, typical, onChange, xAxis, yAxis, ariaLabel, 
           if (!disabled && e.currentTarget.hasPointerCapture(e.pointerId)) pickAt(e);
         }}
         className={`relative w-full touch-none select-none rounded-lg border border-border bg-background/40 outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${disabled ? "cursor-not-allowed opacity-40" : "cursor-crosshair"}`}
-        style={{ aspectRatio: `${cols * 1.5} / ${rows}` }}
+        style={{ aspectRatio: "5 / 4" }}
       >
         <div
           className="absolute grid overflow-hidden rounded-md"

@@ -96,7 +96,7 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
           value={internalSeed}
           onChange={handleChange}
           disabled={disable}
-          className="w-full h-22 bg-transparent p-4 pb-12 text-[14px] font-mono text-accent leading-relaxed uppercase outline-none resize-none selection:bg-accent/20 disabled:cursor-not-allowed"
+          className="w-full h-22 md:h-26 xl:h-22 bg-transparent p-4 pb-12 text-[14px] md:text-[12px] xl:text-[14px] font-mono text-accent leading-relaxed uppercase outline-none resize-none selection:bg-accent/20 disabled:cursor-not-allowed"
           spellCheck={false}
           placeholder={disable ? "SYSTEM_LOCKED..." : "AWAITING_SYSTEM_SEED..."}
         />

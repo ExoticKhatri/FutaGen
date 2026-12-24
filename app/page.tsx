@@ -122,11 +122,6 @@ export default function Home() {
     [seed, body]
   );
 
-  const handleBodyReroll = useCallback(
-    () => setSeed(writeBody(seed, CHARACTER_INDEX, rollBody(body, lockedBody))),
-    [seed, body, lockedBody]
-  );
-
   const toggleSpecialLock = useCallback((slotIndex: number) => {
     setLockedSpecialSlots((prev) => {
       const next = new Set(prev);
@@ -248,8 +243,9 @@ export default function Home() {
 
       {/* Control panel — below the review panel when stacked, on the right on desktop. */}
       <section className="order-2 w-full space-y-6 md:order-2 md:h-full md:min-h-0 md:w-3/5 md:overflow-y-auto md:pt-2">
-        {/* Phones: stacked, composition as one row. Wider: composition becomes a 2x2 grid beside the seed. */}
-        <div className="space-y-6 md:grid md:grid-cols-[minmax(0,1fr)_11rem] md:items-start md:gap-6 md:space-y-0">
+        {/* Phones: stacked, each selector a single row. md+: seed, composition and ratio share one row, the
+            latter two as 2x2 grids (narrow columns at md, wider from xl). */}
+        <div className="space-y-6 md:grid md:grid-cols-[minmax(0,1fr)_7rem_7rem] xl:grid-cols-[minmax(0,1fr)_11rem_11rem] md:items-stretch md:gap-4 md:space-y-0">
           <SeedEditor
             ref={seedEditorRef}
             onSeedUpdate={setSeed}
@@ -261,9 +257,9 @@ export default function Home() {
           />
 
           <CompositionSelector activeId={comp} setComp={setComp} disable={controlsDisabled} />
-        </div>
 
-        <RatioSelector activeId={ratioId} setRatio={setRatioId} disable={controlsDisabled} />
+          <RatioSelector activeId={ratioId} setRatio={setRatioId} disable={controlsDisabled} />
+        </div>
 
         <ArtStyleSelector value={artStyleId} onChange={setArtStyleId} disable={controlsDisabled} />
 
@@ -273,7 +269,6 @@ export default function Home() {
           onChange={handleBodyChange}
           locked={lockedBody}
           onToggleLock={toggleBodyLock}
-          onReroll={handleBodyReroll}
           disabled={controlsDisabled}
         />
 
