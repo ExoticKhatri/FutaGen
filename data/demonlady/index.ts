@@ -1,6 +1,5 @@
 import { TraitCategory, TraitVariant } from "@/types/traits";
 import { buildVariants } from "../traitBuilder";
-import { BODY_TITLES } from "./body";
 import { HAIR_TITLES } from "./hair";
 import { HORNS_TITLES } from "./horns";
 import { OUTFIT_TITLES } from "./outfit";
@@ -14,7 +13,6 @@ import { SPECIAL_TITLES } from "./special";
  * index order is preserved into base10_map / base36_map so existing seeds keep decoding the same way.
  */
 export const TRAIT_LIBRARY: Partial<Record<TraitCategory, TraitVariant[]>> = {
-  body: buildVariants("body", BODY_TITLES),
   hair: buildVariants("hair", HAIR_TITLES),
   horns: buildVariants("horns", HORNS_TITLES),
   outfit: buildVariants("outfit", OUTFIT_TITLES),

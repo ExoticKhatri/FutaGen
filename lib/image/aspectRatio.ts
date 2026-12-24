@@ -20,7 +20,7 @@ export const ASPECT_RATIOS: AspectRatioPreset[] = [
   { id: "3:2", label: "Landscape", openaiSize: "1536x1024", geminiRatio: "3:2" },
 ];
 
-export const DEFAULT_ASPECT_RATIO_ID = "2:3";
+export const DEFAULT_ASPECT_RATIO_ID = "auto";
 
 export function getAspectRatio(id: string): AspectRatioPreset {
   return ASPECT_RATIOS.find((r) => r.id === id) ?? ASPECT_RATIOS[0];

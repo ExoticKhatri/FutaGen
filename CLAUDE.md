@@ -17,10 +17,12 @@ Once a feature or fix is in, do a pass specifically checking it against the thre
 ## Project structure
 
 - `app/` — routes only (`page.tsx`, `layout.tsx`, `globals.css`)
-- `components/controls/` — left panel: seed editor, composition, traits
+- `components/controls/` — right panel: seed editor, composition, ratio, art style, traits
+- `components/controls/body/` — body panel (height slider, build + silhouette pads, bust/glutes) and the live figure
 - `components/view/` — right panel: tabs, output
 - `components/dock/` — bottom bar: reroll/generate/settings
-- `lib/seed/` — seed engine (encode/decode, trait resolution)
+- `lib/seed/` — seed engine (encode/decode, trait resolution). Seed = 1 version char + 31 chars per character: an 8-char body block first, then the list traits. Layout lives only in `config.ts`.
+- `lib/body/` — body system: `model` (ranges, grids, derived metrics), `seed` (8-char block codec), `roll` (bell-curve reroll with per-control locks), `prompt` (words + numbers + scales), `geometry` (figure paths)
 - `lib/prompt/` — prompt building + AI prompt enhancement
 - `lib/image/` — AI image-generation clients (OpenAI, Gemini)
 - `lib/settings/` — settings constants/types + encrypted storage

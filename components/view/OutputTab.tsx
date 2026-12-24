@@ -1,4 +1,4 @@
-import { ImageOff, Loader2, Sparkles } from "lucide-react";
+import { ImageOff, Loader2 } from "lucide-react";
 
 export interface OutputImage {
   imageBase64: string;
@@ -7,36 +7,29 @@ export interface OutputImage {
 
 interface OutputTabProps {
   images: OutputImage[];
-  isGenerating: boolean;
-  error: string | null;
-  canGenerate: boolean;
-  onGenerate: () => void;
-  /** True while another generation step (e.g. prompt) is running — disables this tab's button too. */
-  locked?: boolean;
+  isGeneratingPrompt: boolean;
+  isGeneratingImage: boolean;
+  /** Generation itself is triggered only from the Dock's Generate button now — this tab is status + result only. */
+  imageError: string | null;
 }
 
-export default function OutputTab({ images, isGenerating, error, canGenerate, onGenerate, locked = false }: OutputTabProps) {
+export default function OutputTab({ images, isGeneratingPrompt, isGeneratingImage, imageError }: OutputTabProps) {
+  const isGenerating = isGeneratingPrompt || isGeneratingImage;
+  const statusLine = isGeneratingPrompt
+    ? "Generating prompt..."
+    : isGeneratingImage
+      ? "Generating image..."
+      : imageError
+        ? "Image generation failed — see Logs"
+        : null;
+
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={onGenerate}
-        disabled={locked || !canGenerate}
-        className="
-          shrink-0 flex items-center justify-center gap-2 rounded-lg border border-accent/30
-          bg-accent/5 text-accent py-3 text-[10px] font-bold uppercase tracking-[0.2em]
-          transition-all hover:bg-accent hover:text-accent-foreground
-          disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-accent/5 disabled:hover:text-accent
-        "
-      >
-        {isGenerating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-        {isGenerating ? "Generating Image..." : "Generate Image"}
-      </button>
-
-      {error && (
-        <p className="shrink-0 text-[10px] text-danger border border-danger/20 bg-danger/5 rounded-sm px-3 py-2">
-          {error}
-        </p>
+      {statusLine && (
+        <div className="shrink-0 flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-muted">
+          {isGenerating && <Loader2 size={12} className="animate-spin text-accent" />}
+          <span className={imageError && !isGenerating ? "text-danger/80" : ""}>{statusLine}</span>
+        </div>
       )}
 
       {images.length > 0 ? (

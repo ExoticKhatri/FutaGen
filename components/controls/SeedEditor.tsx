@@ -1,15 +1,13 @@
 "use client";
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Hash, RefreshCcw, TriangleAlert } from "lucide-react";
+import { Hash, RefreshCcw } from "lucide-react";
 import { generateRandomSeed } from "@/lib/seed/seedGen";
-import CopyButton from "@/components/view/CopyButton";
-import { useClipboard } from "@/components/view/useClipboard";
 
 interface SeedEditorProps {
   onSeedUpdate: (newSeed: string) => void;
   currentSeed?: string; // Accept the external seed from the page
-  /** Required length for the current character count (characterCount * UNIT_LENGTH) */
+  /** Required length for the current character count (version char + characterCount * UNIT_LENGTH) */
   maxLength: number;
   /** How many characters the randomize button should generate traits for */
   characterCount: number;
@@ -24,7 +22,6 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
 
   // Initialize with currentSeed if available, otherwise empty
   const [internalSeed, setInternalSeed] = useState(currentSeed || "");
-  const clipboard = useClipboard();
 
   const onSeedUpdateRef = useRef(onSeedUpdate);
 
@@ -87,22 +84,6 @@ const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
           <h2 className="text-[10px] uppercase text-foreground/90 font-bold tracking-[0.2em]">
             Entropy Hash
           </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {internalSeed.length > 0 && internalSeed.length < MAX_LENGTH && (
-            <span
-              title="Seed is shorter than required — missing trait slots will resolve to their first variant"
-              className="flex items-center gap-1 text-[9px] font-mono text-danger/80"
-            >
-              <TriangleAlert size={10} />
-              incomplete
-            </span>
-          )}
-          {/* Counter UI to show seed length status */}
-          <span className="text-[9px] font-mono text-muted">
-            {internalSeed.length} / {MAX_LENGTH}
-          </span>
-          <CopyButton text={internalSeed} copied={clipboard.copied} onCopy={clipboard.copy} iconOnly />
         </div>
       </div>
 

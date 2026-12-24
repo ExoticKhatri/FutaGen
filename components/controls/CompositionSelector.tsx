@@ -25,7 +25,7 @@ export default function CompositionSelector({ activeId, setComp, disable = false
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 md:grid md:grid-cols-2">
         {GENERATOR_CONFIG.COMPOSITIONS.map((item) => {
           const isActive = activeId === item.id;
           const Icon = COMPOSITION_ICONS[item.id] ?? Layout;
@@ -37,7 +37,7 @@ export default function CompositionSelector({ activeId, setComp, disable = false
               onClick={() => setComp(item.id)}
               title={item.label}
               className={`
-                relative flex-1 py-2.5 rounded-lg border transition-all duration-300
+                relative flex-1 py-2.5 md:py-4 rounded-lg border transition-all duration-300
                 flex items-center justify-center overflow-hidden
                 ${isActive
                   ? "bg-accent/5 border-accent/40 text-accent shadow-[0_0_15px_var(--accent-glow)]"

@@ -1,7 +1,6 @@
 import { TraitCategory } from './traits';
 
 export interface MappedTraits {
-  body: string;
   eyes: string;
   face: string;
   hair: string;

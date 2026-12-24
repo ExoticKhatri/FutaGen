@@ -1,4 +1,6 @@
 import { TraitTitles } from "@/types/data";
+import { buildBodySection } from "@/lib/body/prompt";
+import type { BodyValues } from "@/lib/body/model";
 import { TraitCategory } from "@/types/traits";
 
 /** Composition-specific framing rule: what must stay fully in frame, uncropped. */
@@ -23,13 +25,19 @@ interface BuildImagePromptParams {
   compositionLabel: string;
   compositionId: string;
   traitTitles: TraitTitles | null;
+  body: BodyValues;
 }
 
 /** Fills the fixed semi-generated prompt template with the current manual selections. */
-export function buildImagePrompt({ artStyleLabel, compositionLabel, compositionId, traitTitles }: BuildImagePromptParams): string {
+export function buildImagePrompt({
+  artStyleLabel,
+  compositionLabel,
+  compositionId,
+  traitTitles,
+  body,
+}: BuildImagePromptParams): string {
   const skin = traitValue(traitTitles, "skin", "[skin colour]");
   const hair = traitValue(traitTitles, "hair", "[hair]");
-  const body = traitValue(traitTitles, "body", "[body]");
   const horns = traitValue(traitTitles, "horns", "[horns]");
   const outfit = traitValue(traitTitles, "outfit", "[clothing]");
   const pose = traitValue(traitTitles, "pose", "[pose]");
@@ -39,9 +47,11 @@ export function buildImagePrompt({ artStyleLabel, compositionLabel, compositionI
 
   return `Imagine an original 8k ultra hd ${artStyleLabel} demon lady character, make a ${compositionLabel} image of it.
 
-Her skin colour should be ${skin} and her hair should be ${hair} and she should be ${body}. Her horns should be ${horns} and she should be wearing ${outfit}. Make sure her outfit should be minimal and not covering more than 30 percent of her body.
+Her skin colour should be ${skin} and her hair should be ${hair}. Her horns should be ${horns} and she should be wearing ${outfit}. Make sure her outfit should be minimal and not covering more than 30 percent of her body.
 
 She should be ${pose}.${special ? ` She also has ${special}.` : ""}
+
+${buildBodySection(body)}
 
 Keep the background empty white.
 

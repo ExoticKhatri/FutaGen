@@ -28,7 +28,6 @@ export function buildCharacterResolution(
     .map(slotIdx => resolveVariant(library, 'special', rawDecoded.special[slotIdx] ?? '00'));
 
   const traits: MappedTraits = {
-    body:    resolveVariant(library, 'body',   rawDecoded.body)?.base36_map   ?? '',
     eyes:    resolveVariant(library, 'eyes',   rawDecoded.eyes)?.base36_map   ?? '',
     face:    resolveVariant(library, 'face',   rawDecoded.face)?.base36_map   ?? '',
     hair:    resolveVariant(library, 'hair',   rawDecoded.hair)?.base36_map   ?? '',
@@ -41,7 +40,6 @@ export function buildCharacterResolution(
   };
 
   const titles: TraitTitles = {
-    body:    resolveVariant(library, 'body',   rawDecoded.body)?.title   ?? '',
     eyes:    resolveVariant(library, 'eyes',   rawDecoded.eyes)?.title   ?? '',
     face:    resolveVariant(library, 'face',   rawDecoded.face)?.title   ?? '',
     hair:    resolveVariant(library, 'hair',   rawDecoded.hair)?.title   ?? '',

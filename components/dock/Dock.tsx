@@ -1,80 +1,87 @@
-import { Dices, Loader2, Lock, LockOpen, Settings, Wand2 } from "lucide-react";
+import { Dices, Image as ImageIcon, Library, ListChecks, Loader2, Settings, Wand2 } from "lucide-react";
+import type { ViewTab } from "@/components/view/ViewPanel";
 
 interface DockProps {
   onReroll: () => void;
   onOpenSettings: () => void;
   onGenerate: () => void;
   isGenerating: boolean;
-  previewLocked: boolean;
-  onTogglePreviewLock: () => void;
+  activeTab: ViewTab;
+  onTabChange: (tab: ViewTab) => void;
 }
 
-export function Dock({
-  onReroll,
-  onOpenSettings,
-  onGenerate,
-  isGenerating,
-  previewLocked,
-  onTogglePreviewLock,
-}: DockProps) {
-  const locked = isGenerating || previewLocked;
+const TABS: { id: ViewTab; label: string; icon: typeof ImageIcon }[] = [
+  { id: "output", label: "Output", icon: ImageIcon },
+  { id: "logs", label: "Logs", icon: ListChecks },
+  { id: "library", label: "Library", icon: Library },
+];
 
+const ICON_BUTTON =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors sm:h-10 sm:w-10";
+const DIVIDER = "mx-0.5 h-5 w-px shrink-0 bg-border sm:mx-1 sm:h-6";
+
+export function Dock({ onReroll, onOpenSettings, onGenerate, isGenerating, activeTab, onTabChange }: DockProps) {
   return (
-    <nav className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 md:static md:z-auto md:mt-4 md:px-0">
-      <div className="flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2 py-2 shadow-lg">
+    <nav className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-2 md:static md:z-auto md:mt-4 md:px-0">
+      <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface-raised px-1.5 py-1.5 shadow-lg sm:gap-1 sm:px-2 sm:py-2">
         <button
           type="button"
           onClick={onReroll}
-          disabled={locked}
-          title={locked ? "Locked" : "Reroll seed"}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 transition-colors hover:bg-surface hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70"
+          disabled={isGenerating}
+          title={isGenerating ? "Locked" : "Reroll seed"}
+          className={`${ICON_BUTTON} text-foreground/70 hover:bg-surface hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70`}
         >
-          <Dices size={18} />
+          <Dices size={16} />
         </button>
 
-        <div className="mx-1 h-6 w-px bg-border" />
+        <div className={DIVIDER} />
+
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onTabChange(id)}
+              title={label}
+              className={`${ICON_BUTTON} ${
+                isActive ? "bg-accent/10 text-accent" : "text-foreground/70 hover:bg-surface hover:text-accent"
+              }`}
+            >
+              <Icon size={16} />
+            </button>
+          );
+        })}
+
+        <div className={DIVIDER} />
 
         <button
           type="button"
           onClick={onGenerate}
-          disabled={locked}
+          disabled={isGenerating}
           title="Generate prompt + image"
           className="
-            flex h-10 items-center gap-2 rounded-full px-4 text-[10px] font-bold uppercase tracking-[0.15em]
+            flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-bold uppercase tracking-[0.15em]
             text-accent border border-accent/30 bg-accent/5 transition-all
             hover:bg-accent hover:text-accent-foreground
             disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-accent/5 disabled:hover:text-accent
+            sm:h-10 sm:px-3
           "
         >
           {isGenerating ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />}
           <span className="hidden sm:inline">{isGenerating ? "Generating..." : "Generate"}</span>
         </button>
 
-        <div className="mx-1 h-6 w-px bg-border" />
+        <div className={DIVIDER} />
 
         <button
           type="button"
           onClick={onOpenSettings}
-          disabled={locked}
+          disabled={isGenerating}
           title="Settings"
-          className="flex h-10 w-10 items-center justify-center rounded-full text-foreground/70 transition-colors hover:bg-surface hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70"
+          className={`${ICON_BUTTON} text-foreground/70 hover:bg-surface hover:text-accent disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-foreground/70`}
         >
-          <Settings size={18} />
-        </button>
-
-        <div className="mx-1 h-6 w-px bg-border" />
-
-        <button
-          type="button"
-          onClick={onTogglePreviewLock}
-          title={previewLocked ? "Unlock (preview)" : "Disable everything (preview)"}
-          className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-            previewLocked
-              ? "text-danger bg-danger/10 hover:bg-danger/20"
-              : "text-foreground/70 hover:bg-surface hover:text-accent"
-          }`}
-        >
-          {previewLocked ? <LockOpen size={18} /> : <Lock size={18} />}
+          <Settings size={16} />
         </button>
       </div>
     </nav>

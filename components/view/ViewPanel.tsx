@@ -1,81 +1,66 @@
 import { TraitTitles } from "@/types/data";
-import TraitsTab from "./TraitsTab";
+import type { BodyValues } from "@/lib/body/model";
+import { LogEntry } from "@/types/logs";
+import LogsTab from "./LogsTab";
 import OutputTab, { OutputImage } from "./OutputTab";
+import LibraryTab from "./LibraryTab";
 
-export type ViewTab = "traits" | "output";
+export type ViewTab = "output" | "logs" | "library";
 
 interface ViewPanelProps {
   seed: string;
   compositionLabel: string;
   artStyleLabel: string;
+  ratioLabel: string;
   traitTitles: TraitTitles | null;
-  semiPrompt: string;
+  body: BodyValues;
   activeTab: ViewTab;
-  enhancedPrompt: string | null;
-  isGeneratingPrompt: boolean;
-  promptError: string | null;
-  onGeneratePrompt: () => void;
+  logs: LogEntry[];
   images: OutputImage[];
+  isGeneratingPrompt: boolean;
   isGeneratingImage: boolean;
   imageError: string | null;
-  onGenerateImage: () => void;
-  /** Forces both tabs' generate buttons disabled regardless of generation state (e.g. a dev/preview lock). */
-  forceLocked?: boolean;
 }
 
-/** The bordered, rounded card that sits beneath TabHeader — the two are rendered as siblings so the tabs can overlap its top edge. */
+/** The bordered, rounded card — which tab shows is now driven by the Dock, not an in-panel header. */
 export default function ViewPanel({
   seed,
   compositionLabel,
   artStyleLabel,
+  ratioLabel,
   traitTitles,
-  semiPrompt,
+  body,
   activeTab,
-  enhancedPrompt,
-  isGeneratingPrompt,
-  promptError,
-  onGeneratePrompt,
+  logs,
   images,
+  isGeneratingPrompt,
   isGeneratingImage,
   imageError,
-  onGenerateImage,
-  forceLocked = false,
 }: ViewPanelProps) {
-  // Cross-lock: a generation step running in one tab disables the other tab's
-  // generate button too, so the user can't kick off a second, conflicting step.
-  const locked = isGeneratingPrompt || isGeneratingImage || forceLocked;
-
   return (
-    <div
-      className={`relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-4 ${
-        activeTab === "output" ? "rounded-tr-none" : ""
-      }`}
-    >
-      {activeTab === "traits" && (
-        <TraitsTab
-          seed={seed}
-          compositionLabel={compositionLabel}
-          artStyleLabel={artStyleLabel}
-          traitTitles={traitTitles}
-          semiPrompt={semiPrompt}
-          enhancedPrompt={enhancedPrompt}
-          isGeneratingPrompt={isGeneratingPrompt}
-          promptError={promptError}
-          onGeneratePrompt={onGeneratePrompt}
-          locked={locked}
-        />
-      )}
-
+    <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-4">
       {activeTab === "output" && (
         <OutputTab
           images={images}
-          isGenerating={isGeneratingImage}
-          error={imageError}
-          canGenerate={!!(enhancedPrompt ?? semiPrompt).trim()}
-          onGenerate={onGenerateImage}
-          locked={locked}
+          isGeneratingPrompt={isGeneratingPrompt}
+          isGeneratingImage={isGeneratingImage}
+          imageError={imageError}
         />
       )}
+
+      {activeTab === "logs" && (
+        <LogsTab
+          seed={seed}
+          compositionLabel={compositionLabel}
+          artStyleLabel={artStyleLabel}
+          ratioLabel={ratioLabel}
+          traitTitles={traitTitles}
+          body={body}
+          logs={logs}
+        />
+      )}
+
+      {activeTab === "library" && <LibraryTab />}
     </div>
   );
 }

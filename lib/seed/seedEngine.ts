@@ -1,27 +1,54 @@
 import { GENERATOR_CONFIG } from "./config";
 import { MappedTraits } from "@/types/data";
 import { TraitCategory } from "@/types/traits";
+import { BODY_BLOCK_LENGTH, decodeBody, encodeBody } from "@/lib/body/seed";
+import type { BodyValues } from "@/lib/body/model";
 
-const { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS } = GENERATOR_CONFIG.SEED;
+const { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS, VERSION, VERSION_LENGTH, BODY } = GENERATOR_CONFIG.SEED;
 
-/** Byte offset of a per-unit `offset` inside the given character's block. */
+/** Position of a per-unit `offset` inside the given character's block, counted from the start of the seed. */
 const unitOffset = (characterIndex: number, offset: number): number =>
-  characterIndex * UNIT_LENGTH + offset;
+  VERSION_LENGTH + characterIndex * UNIT_LENGTH + offset;
 
 /** A TRAIT_MAP entry is "on" unless explicitly flagged `enabled: false`. */
 const isEnabled = (entry: { enabled?: boolean }): boolean => entry.enabled !== false;
 
 /** Total seed length required to hold `characterCount` characters. */
 export function seedLengthForCount(characterCount: number): number {
-  return characterCount * UNIT_LENGTH;
+  return VERSION_LENGTH + characterCount * UNIT_LENGTH;
+}
+
+/** True when the seed starts with the layout version this build reads. */
+export function hasCurrentSeedVersion(seed: string): boolean {
+  return seed.substring(0, VERSION_LENGTH) === VERSION;
 }
 
 /** How many full character blocks a seed currently holds (at least MIN_CHARACTERS). */
 export function characterCountForSeed(seed: string): number {
-  return Math.max(MIN_CHARACTERS, Math.floor(seed.length / UNIT_LENGTH));
+  return Math.max(MIN_CHARACTERS, Math.floor((seed.length - VERSION_LENGTH) / UNIT_LENGTH));
 }
 
-export { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS };
+export { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS, VERSION as SEED_VERSION };
+
+/**
+ * Reads one character's body sliders out of the seed. Always returns a valid
+ * body, however short or hand-edited the seed is.
+ */
+export function readBody(seed: string, characterIndex: number = 0): BodyValues {
+  const base = unitOffset(characterIndex, BODY.offset);
+  return decodeBody(seed.substring(base, base + BODY_BLOCK_LENGTH));
+}
+
+/**
+ * Writes one character's body sliders into the seed, leaving every other
+ * character untouched. A seed shorter than the block is zero-padded first so
+ * the write can never leave a gap.
+ */
+export function writeBody(seed: string, characterIndex: number, body: BodyValues): string {
+  const base = unitOffset(characterIndex, BODY.offset);
+  const padded = seed.padEnd(base + BODY_BLOCK_LENGTH, "0");
+  return padded.substring(0, base) + encodeBody(body) + padded.substring(base + BODY_BLOCK_LENGTH);
+}
 
 /**
  * DECODER: Translates one character's block of the seed into raw trait
@@ -43,7 +70,6 @@ export function decodeSeed(seed: string, characterIndex: number = 0): MappedTrai
     isEnabled(entry) ? getSlice(entry.offset, entry.length) : '';
 
   const traits: Omit<MappedTraits, 'special'> = {
-    body:   decodeTrait(map.body),
     eyes:   decodeTrait(map.eyes),
     face:   decodeTrait(map.face),
     hair:   decodeTrait(map.hair),
@@ -94,7 +120,6 @@ export function resolveTraitIndex(rawSegment: string, variantCount: number): num
  */
 /** Only the standard (non-array) trait entries — safe to index by key */
 const STANDARD_TRAIT_MAP: Record<Exclude<keyof MappedTraits, 'special'>, { offset: number; length: number; enabled?: boolean }> = {
-  body:   GENERATOR_CONFIG.SEED.TRAIT_MAP.body,
   eyes:   GENERATOR_CONFIG.SEED.TRAIT_MAP.eyes,
   face:   GENERATOR_CONFIG.SEED.TRAIT_MAP.face,
   hair:   GENERATOR_CONFIG.SEED.TRAIT_MAP.hair,
@@ -186,7 +211,7 @@ export function getEnabledSpecialSlotCount(): number {
 }
 
 const STANDARD_TRAIT_CATEGORIES: Exclude<TraitCategory, 'special'>[] = [
-  'body', 'eyes', 'face', 'hair', 'horns', 'mood', 'outfit', 'pose', 'skin',
+  'eyes', 'face', 'hair', 'horns', 'mood', 'outfit', 'pose', 'skin',
 ];
 
 /**

@@ -2,6 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { GENERATOR_CONFIG } from "@/lib/seed/config";
+import { deriveMetrics, type BodyControl, type BodyValues } from "@/lib/body/model";
+import { rollBody } from "@/lib/body/roll";
 import { ART_STYLES } from "@/lib/artStyles";
 import {
   decodeSeed,
@@ -10,10 +12,12 @@ import {
   encodeSpecialSlot,
   getNumSpecialTraits,
   getRawSpecialSlot,
+  readBody,
   seedLengthForCount,
+  writeBody,
 } from "@/lib/seed/seedEngine";
 import { generateRandomSeed } from "@/lib/seed/seedGen";
-import { DEFAULT_ASPECT_RATIO_ID } from "@/lib/image/aspectRatio";
+import { ASPECT_RATIOS, DEFAULT_ASPECT_RATIO_ID } from "@/lib/image/aspectRatio";
 import { buildImagePrompt } from "@/lib/prompt/promptBuilder";
 import { generatePrompt, generateImages } from "@/services/aiService";
 import SeedEditor from "@/components/controls/SeedEditor";
@@ -21,12 +25,13 @@ import CompositionSelector from "@/components/controls/CompositionSelector";
 import RatioSelector from "@/components/controls/RatioSelector";
 import ArtStyleSelector from "@/components/controls/ArtStyleSelector";
 import TraitGrid from "@/components/controls/TraitGrid";
+import BodyPanel from "@/components/controls/body/BodyPanel";
 import ViewPanel, { ViewTab } from "@/components/view/ViewPanel";
-import TabHeader from "@/components/view/TabHeader";
 import SettingsModal from "@/components/dock/SettingsModal";
 import { Dock } from "@/components/dock/Dock";
 import { TraitTitles } from "@/types/data";
 import { TraitCategory } from "@/types/traits";
+import { LogEntry } from "@/types/logs";
 import { useAppSettings } from "@/hooks/useAppSettings";
 import { OutputImage } from "@/components/view/OutputTab";
 
@@ -37,13 +42,15 @@ interface SeedEditorHandle {
 }
 
 const CHARACTER_COUNT = GENERATOR_CONFIG.SEED.MIN_CHARACTERS;
+/** Only the first character is edited for now; locks and the body panel apply to its block. */
+const CHARACTER_INDEX = 0;
 
 export default function Home() {
   const [seed, setSeed] = useState("");
   const [comp, setComp] = useState(GENERATOR_CONFIG.COMPOSITIONS[0].id);
   const [ratioId, setRatioId] = useState(DEFAULT_ASPECT_RATIO_ID);
   const [artStyleId, setArtStyleId] = useState(
-    () => ART_STYLES.find((s) => s.enabled)?.id ?? ART_STYLES[0]?.id ?? ""
+    () => ART_STYLES.find((s) => s.id === "anime_suzume" && s.enabled)?.id ?? ART_STYLES.find((s) => s.enabled)?.id ?? ""
   );
   const [traitTitles, setTraitTitles] = useState<TraitTitles | null>(null);
 
@@ -51,11 +58,11 @@ export default function Home() {
   // re-applied onto the freshly randomized seed instead of being replaced.
   const [lockedCats, setLockedCats] = useState<ReadonlySet<StandardTraitCategory>>(new Set());
   const [lockedSpecialSlots, setLockedSpecialSlots] = useState<ReadonlySet<number>>(new Set());
+  const [lockedBody, setLockedBody] = useState<ReadonlySet<BodyControl>>(new Set());
 
-  const [activeTab, setActiveTab] = useState<ViewTab>("traits");
-  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ViewTab>("logs");
+  const [logs, setLogs] = useState<LogEntry[]>([]);
   const [isGeneratingPrompt, setIsGeneratingPrompt] = useState(false);
-  const [promptError, setPromptError] = useState<string | null>(null);
 
   const [images, setImages] = useState<OutputImage[]>([]);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -64,21 +71,27 @@ export default function Home() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const { settings, saveSettings, envKeys } = useAppSettings();
 
-  // Dev/preview toggle: forces every control into its disabled state on demand.
-  const [previewLocked, setPreviewLocked] = useState(false);
-
   const seedEditorRef = useRef<SeedEditorHandle>(null);
 
   const compositionLabel = GENERATOR_CONFIG.COMPOSITIONS.find((c) => c.id === comp)?.label ?? comp;
   const artStyleLabel = ART_STYLES.find((s) => s.id === artStyleId)?.label ?? "";
+  const ratioLabel = ASPECT_RATIOS.find((r) => r.id === ratioId)?.label ?? ratioId;
+
+  // The body lives in the seed itself — it is decoded from there, never stored separately.
+  const body = useMemo(() => readBody(seed, CHARACTER_INDEX), [seed]);
+  const bodyMetrics = useMemo(() => deriveMetrics(body), [body]);
 
   const semiPrompt = useMemo(
-    () => buildImagePrompt({ artStyleLabel, compositionLabel, compositionId: comp, traitTitles }),
-    [artStyleLabel, compositionLabel, comp, traitTitles]
+    () => buildImagePrompt({ artStyleLabel, compositionLabel, compositionId: comp, traitTitles, body }),
+    [artStyleLabel, compositionLabel, comp, traitTitles, body]
   );
 
   const isGenerating = isGeneratingPrompt || isGeneratingImage;
-  const controlsDisabled = isGenerating || previewLocked;
+  const controlsDisabled = isGenerating;
+
+  const pushLog = useCallback((message: string, level: LogEntry["level"] = "info", prompt?: string) => {
+    setLogs((prev) => [...prev, { id: crypto.randomUUID(), message, level, timestamp: Date.now(), prompt }]);
+  }, []);
 
   const toggleCatLock = useCallback((cat: StandardTraitCategory) => {
     setLockedCats((prev) => {
@@ -91,6 +104,28 @@ export default function Home() {
       return next;
     });
   }, []);
+
+  const toggleBodyLock = useCallback((control: BodyControl) => {
+    setLockedBody((prev) => {
+      const next = new Set(prev);
+      if (next.has(control)) {
+        next.delete(control);
+      } else {
+        next.add(control);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleBodyChange = useCallback(
+    (patch: Partial<BodyValues>) => setSeed(writeBody(seed, CHARACTER_INDEX, { ...body, ...patch })),
+    [seed, body]
+  );
+
+  const handleBodyReroll = useCallback(
+    () => setSeed(writeBody(seed, CHARACTER_INDEX, rollBody(body, lockedBody))),
+    [seed, body, lockedBody]
+  );
 
   const toggleSpecialLock = useCallback((slotIndex: number) => {
     setLockedSpecialSlots((prev) => {
@@ -109,7 +144,13 @@ export default function Home() {
   // edited right now, so locks apply to that block.
   const buildRerollSeed = useCallback((): string => {
     let newSeed = generateRandomSeed(CHARACTER_COUNT);
-    const charIdx = 0;
+    const charIdx = CHARACTER_INDEX;
+
+    // A fresh seed already carries a freshly rolled body; only re-roll it when
+    // some body controls are locked, so those keep their current values.
+    if (lockedBody.size > 0) {
+      newSeed = writeBody(newSeed, charIdx, rollBody(readBody(seed, charIdx), lockedBody));
+    }
 
     const decoded = decodeSeed(seed, charIdx);
     lockedCats.forEach((cat) => {
@@ -128,7 +169,7 @@ export default function Home() {
     }
 
     return newSeed;
-  }, [seed, lockedCats, lockedSpecialSlots]);
+  }, [seed, lockedCats, lockedSpecialSlots, lockedBody]);
 
   const handleReroll = () => {
     if (controlsDisabled) return;
@@ -139,17 +180,15 @@ export default function Home() {
   // React state having flushed, so callers can chain straight into image generation.
   const runPromptGeneration = async (): Promise<string | null> => {
     setIsGeneratingPrompt(true);
-    setPromptError(null);
 
     const result = await generatePrompt(semiPrompt, settings);
 
+    setIsGeneratingPrompt(false);
     if (result.error) {
-      setPromptError(result.error);
-      setIsGeneratingPrompt(false);
+      pushLog(`Prompt generation failed: ${result.error}`, "error", semiPrompt);
       return null;
     }
-    setEnhancedPrompt(result.prompt);
-    setIsGeneratingPrompt(false);
+    pushLog("Prompt generated");
     return result.prompt;
   };
 
@@ -161,18 +200,12 @@ export default function Home() {
 
     if (result.error) {
       setImageError(result.error);
+      pushLog(`Image generation failed: ${result.error}`, "error", prompt);
     } else {
       setImages(result.images);
+      pushLog(`Image generated (${result.images.length})`);
     }
     setIsGeneratingImage(false);
-  };
-
-  const handleGeneratePrompt = async () => {
-    await runPromptGeneration();
-  };
-
-  const handleGenerateImage = async () => {
-    await runImageGeneration(enhancedPrompt ?? semiPrompt);
   };
 
   // Dock's single "Generate" button: run prompt generation, then feed its fresh
@@ -187,25 +220,20 @@ export default function Home() {
   return (
     <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 pb-24 md:h-dvh md:flex-row md:overflow-hidden md:pb-4">
       {/* Review panel — on top when stacked (mobile), on the left on desktop. */}
-      <section className="order-1 flex w-full flex-col md:order-1 md:h-full md:min-h-0 md:w-2/3">
-        <TabHeader activeTab={activeTab} onChange={setActiveTab} />
-
+      <section className="order-1 flex w-full flex-col md:order-1 md:h-full md:min-h-0 md:w-2/5">
         <ViewPanel
           seed={seed}
           compositionLabel={compositionLabel}
           artStyleLabel={artStyleLabel}
+          ratioLabel={ratioLabel}
           traitTitles={traitTitles}
-          semiPrompt={semiPrompt}
+          body={body}
           activeTab={activeTab}
-          enhancedPrompt={enhancedPrompt}
-          isGeneratingPrompt={isGeneratingPrompt}
-          promptError={promptError}
-          onGeneratePrompt={handleGeneratePrompt}
+          logs={logs}
           images={images}
+          isGeneratingPrompt={isGeneratingPrompt}
           isGeneratingImage={isGeneratingImage}
           imageError={imageError}
-          onGenerateImage={handleGenerateImage}
-          forceLocked={previewLocked}
         />
 
         <Dock
@@ -213,28 +241,41 @@ export default function Home() {
           onOpenSettings={() => setSettingsOpen(true)}
           onGenerate={handleGenerateFull}
           isGenerating={isGenerating}
-          previewLocked={previewLocked}
-          onTogglePreviewLock={() => setPreviewLocked((v) => !v)}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
         />
       </section>
 
       {/* Control panel — below the review panel when stacked, on the right on desktop. */}
-      <section className="order-2 w-full space-y-6 md:order-2 md:h-full md:min-h-0 md:w-1/3 md:overflow-y-auto md:pt-2">
-        <SeedEditor
-          ref={seedEditorRef}
-          onSeedUpdate={setSeed}
-          currentSeed={seed}
-          maxLength={seedLengthForCount(CHARACTER_COUNT)}
-          characterCount={CHARACTER_COUNT}
-          disable={controlsDisabled}
-          buildRandomSeed={buildRerollSeed}
-        />
+      <section className="order-2 w-full space-y-6 md:order-2 md:h-full md:min-h-0 md:w-3/5 md:overflow-y-auto md:pt-2">
+        {/* Phones: stacked, composition as one row. Wider: composition becomes a 2x2 grid beside the seed. */}
+        <div className="space-y-6 md:grid md:grid-cols-[minmax(0,1fr)_11rem] md:items-start md:gap-6 md:space-y-0">
+          <SeedEditor
+            ref={seedEditorRef}
+            onSeedUpdate={setSeed}
+            currentSeed={seed}
+            maxLength={seedLengthForCount(CHARACTER_COUNT)}
+            characterCount={CHARACTER_COUNT}
+            disable={controlsDisabled}
+            buildRandomSeed={buildRerollSeed}
+          />
 
-        <CompositionSelector activeId={comp} setComp={setComp} disable={controlsDisabled} />
+          <CompositionSelector activeId={comp} setComp={setComp} disable={controlsDisabled} />
+        </div>
 
         <RatioSelector activeId={ratioId} setRatio={setRatioId} disable={controlsDisabled} />
 
         <ArtStyleSelector value={artStyleId} onChange={setArtStyleId} disable={controlsDisabled} />
+
+        <BodyPanel
+          body={body}
+          metrics={bodyMetrics}
+          onChange={handleBodyChange}
+          locked={lockedBody}
+          onToggleLock={toggleBodyLock}
+          onReroll={handleBodyReroll}
+          disabled={controlsDisabled}
+        />
 
         <TraitGrid
           seed={seed}

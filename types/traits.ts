@@ -27,7 +27,6 @@ export interface TraitVariant {
 
 // 3. Define the categories to keep track of which trait is which
 export type TraitCategory =
-  | 'body'
   | 'eyes'
   | 'face'
   | 'hair'
@@ -39,7 +38,6 @@ export type TraitCategory =
   | 'special';
 
 export const TRAIT_CATEGORIES: TraitCategory[] = [
-  'body',
   'eyes',
   'face',
   'hair',
