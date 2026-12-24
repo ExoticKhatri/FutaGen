@@ -47,7 +47,9 @@ async function requestSingleGeneratedImage(
       body: JSON.stringify({
         model,
         input: [{ type: "text", text: trimmedPrompt }],
-        ...(geminiRatio ? { response_format: { aspect_ratio: geminiRatio } } : {}),
+        // "auto" lets the model return a transparent cut-out; the background must always be a solid fill.
+        // response_format is also where the ratio goes — "auto" ratio simply omits aspect_ratio.
+        response_format: { background: "opaque", ...(geminiRatio ? { aspect_ratio: geminiRatio } : {}) },
       }),
     });
 

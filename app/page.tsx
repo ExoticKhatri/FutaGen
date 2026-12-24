@@ -19,6 +19,8 @@ import {
 import { generateRandomSeed } from "@/lib/seed/seedGen";
 import { ASPECT_RATIOS, DEFAULT_ASPECT_RATIO_ID } from "@/lib/image/aspectRatio";
 import { buildImagePrompt } from "@/lib/prompt/promptBuilder";
+import { withRequirements, type PromptRequirements } from "@/lib/prompt/rules";
+import { buildGenerationMeta } from "@/lib/library/buildMeta";
 import { generatePrompt, generateImages } from "@/services/aiService";
 import SeedEditor from "@/components/controls/SeedEditor";
 import CompositionSelector from "@/components/controls/CompositionSelector";
@@ -74,7 +76,9 @@ export default function Home() {
   const seedEditorRef = useRef<SeedEditorHandle>(null);
 
   const compositionLabel = GENERATOR_CONFIG.COMPOSITIONS.find((c) => c.id === comp)?.label ?? comp;
-  const artStyleLabel = ART_STYLES.find((s) => s.id === artStyleId)?.label ?? "";
+  const artStyle = ART_STYLES.find((s) => s.id === artStyleId);
+  const artStyleLabel = artStyle?.label ?? "";
+  const artStyleDescription = artStyle?.description ?? "";
   const ratioLabel = ASPECT_RATIOS.find((r) => r.id === ratioId)?.label ?? ratioId;
 
   // The body lives in the seed itself — it is decoded from there, never stored separately.
@@ -82,8 +86,12 @@ export default function Home() {
   const bodyMetrics = useMemo(() => deriveMetrics(body), [body]);
 
   const semiPrompt = useMemo(
-    () => buildImagePrompt({ artStyleLabel, compositionLabel, compositionId: comp, traitTitles, body }),
-    [artStyleLabel, compositionLabel, comp, traitTitles, body]
+    () => buildImagePrompt({ artStyleLabel, artStyleDescription, compositionLabel, compositionId: comp, traitTitles, body }),
+    [artStyleLabel, artStyleDescription, compositionLabel, comp, traitTitles, body]
+  );
+  const requirements = useMemo<PromptRequirements>(
+    () => ({ artStyleLabel, artStyleDescription, compositionLabel, compositionId: comp }),
+    [artStyleLabel, artStyleDescription, compositionLabel, comp]
   );
 
   const isGenerating = isGeneratingPrompt || isGeneratingImage;
@@ -179,19 +187,31 @@ export default function Home() {
     const result = await generatePrompt(semiPrompt, settings);
 
     setIsGeneratingPrompt(false);
-    if (result.error) {
-      pushLog(`Prompt generation failed: ${result.error}`, "error", semiPrompt);
+    if (result.error || !result.prompt) {
+      pushLog(`Prompt generation failed: ${result.error ?? "empty prompt"}`, "error", semiPrompt);
       return null;
     }
     pushLog("Prompt generated");
-    return result.prompt;
+    // The enhancer can still drop a rule while rewriting, so the key ones are restated in code.
+    return withRequirements(result.prompt, requirements);
   };
 
   const runImageGeneration = async (prompt: string) => {
     setIsGeneratingImage(true);
     setImageError(null);
 
-    const result = await generateImages(prompt, settings, ratioId);
+    const meta = buildGenerationMeta({
+      seed,
+      composition: { id: comp, label: compositionLabel },
+      artStyle: { id: artStyleId, label: artStyleLabel },
+      ratio: { id: ratioId, label: ratioLabel },
+      traitTitles,
+      body,
+      semiPrompt,
+      prompt,
+      settings,
+    });
+    const result = await generateImages(prompt, settings, ratioId, meta);
 
     if (result.error) {
       setImageError(result.error);
@@ -199,6 +219,11 @@ export default function Home() {
     } else {
       setImages(result.images);
       pushLog(`Image generated (${result.images.length})`);
+      if (result.save.error) {
+        pushLog(`Library: saved ${result.save.saved}/${result.images.length} — ${result.save.error}`, "error");
+      } else {
+        pushLog(`Saved ${result.save.saved} image(s) to the library`);
+      }
     }
     setIsGeneratingImage(false);
   };

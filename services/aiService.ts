@@ -1,9 +1,8 @@
 import { enhanceImagePrompt } from "@/actions/enhance_prompt";
 import { enhanceImagePromptGemini } from "@/actions/enhance_prompt_gemini";
-import { generateDemonLadyImage } from "@/actions/generate_image";
-import { generateDemonLadyImageOpenAI } from "@/actions/generate_image_openai";
+import { generateAndSaveImages, type GenerateAndSaveResult } from "@/actions/generate_and_save";
 import { EnhancePromptResult } from "@/lib/prompt/promptEnhancer";
-import { GenerateImageResult } from "@/lib/image/openaiImage";
+import type { GenerationMeta } from "@/types/library";
 import { AppSettings } from "@/lib/settings/appSettings";
 
 /**
@@ -18,12 +17,16 @@ export async function generatePrompt(semiPrompt: string, settings: AppSettings):
     : enhanceImagePrompt(semiPrompt, settings.openaiKey);
 }
 
+/**
+ * Generates the images and saves each one — with the details in `meta` — to the library.
+ * Saving happens server-side in the same round trip; the images come back either way.
+ */
 export async function generateImages(
   prompt: string,
   settings: AppSettings,
-  aspectRatioId: string
-): Promise<GenerateImageResult> {
-  return settings.imageProvider === "gemini"
-    ? generateDemonLadyImage(prompt, settings.geminiKey, settings.imageCount, aspectRatioId)
-    : generateDemonLadyImageOpenAI(prompt, settings.openaiKey, settings.imageCount, aspectRatioId);
+  aspectRatioId: string,
+  meta: GenerationMeta
+): Promise<GenerateAndSaveResult> {
+  const apiKey = settings.imageProvider === "gemini" ? settings.geminiKey : settings.openaiKey;
+  return generateAndSaveImages(prompt, settings.imageProvider, apiKey, settings.imageCount, aspectRatioId, meta);
 }

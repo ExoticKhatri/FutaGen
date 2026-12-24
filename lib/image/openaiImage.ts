@@ -34,6 +34,8 @@ export async function requestGeneratedImage(
         prompt: trimmed,
         size: getAspectRatio(aspectRatioId).openaiSize,
         quality: "high",
+        // Left on "auto" the model sometimes returns a cut-out with a transparent background.
+        background: "opaque",
         n: clampImageCount(count),
       }),
     });
