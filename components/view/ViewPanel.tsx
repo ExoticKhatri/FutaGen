@@ -14,6 +14,11 @@ interface ViewPanelProps {
   ratioLabel: string;
   traitTitles: TraitTitles | null;
   body: BodyValues;
+  semiPrompt: string;
+  generatedPrompt: string | null;
+  onClearLogs: () => void;
+  /** Puts a seed from the log back into the seed editor. */
+  onUseSeed: (seed: string) => void;
   activeTab: ViewTab;
   logs: LogEntry[];
   images: OutputImage[];
@@ -30,6 +35,10 @@ export default function ViewPanel({
   ratioLabel,
   traitTitles,
   body,
+  semiPrompt,
+  generatedPrompt,
+  onClearLogs,
+  onUseSeed,
   activeTab,
   logs,
   images,
@@ -38,7 +47,7 @@ export default function ViewPanel({
   imageError,
 }: ViewPanelProps) {
   return (
-    <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-3">
+    <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-3 xl:p-4 2xl:p-5">
       {activeTab === "output" && (
         <OutputTab
           images={images}
@@ -56,6 +65,11 @@ export default function ViewPanel({
           ratioLabel={ratioLabel}
           traitTitles={traitTitles}
           body={body}
+          semiPrompt={semiPrompt}
+          generatedPrompt={generatedPrompt}
+          onClearLogs={onClearLogs}
+          onUseSeed={onUseSeed}
+          canUseSeed={!isGeneratingPrompt && !isGeneratingImage}
           logs={logs}
         />
       )}

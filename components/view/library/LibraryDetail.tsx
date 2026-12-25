@@ -7,6 +7,7 @@ import { fetchLibraryRecord, removeLibraryImage } from "@/services/libraryServic
 import type { GenerationRecord, LibraryItem } from "@/types/library";
 import { useClipboard } from "../../../utils/useClipboard";
 import CopyButton from "../CopyButton";
+import PromptBlock from "../PromptBlock";
 import { Block, DANGER_TEXT_BUTTON, ICON_BUTTON, Rows, TEXT_BUTTON } from "../parts";
 
 interface LibraryDetailProps {
@@ -20,15 +21,6 @@ interface RecordState {
   record: GenerationRecord | null;
   error: string | null;
   loading: boolean;
-}
-
-function PromptBlock({ label, text }: { label: string; text: string }) {
-  const clipboard = useClipboard();
-  return (
-    <Block label={label} action={<CopyButton text={text} copied={clipboard.copied} onCopy={clipboard.copy} />}>
-      <pre className="whitespace-pre-wrap px-1 font-mono text-[11px] leading-relaxed text-foreground/80">{text}</pre>
-    </Block>
-  );
 }
 
 /** One saved image with everything it was made from. */

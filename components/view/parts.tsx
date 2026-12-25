@@ -16,7 +16,8 @@ const BLOCK_TONE: Record<Tone, { box: string; label: string }> = {
 };
 
 interface BlockProps {
-  label: string;
+  /** Omit when the surrounding title already names the block. */
+  label?: string;
   /** Mono value on the right of the header. */
   value?: string;
   /** Small control on the right of the header (e.g. a copy button). */
@@ -29,13 +30,15 @@ export function Block({ label, value, action, tone = "default", children }: Bloc
   const styles = BLOCK_TONE[tone];
   return (
     <div className={`space-y-2.5 rounded-xl border p-3 ${styles.box}`}>
-      <div className="flex min-h-6 items-center justify-between gap-2 pl-1">
-        <span className={`${LABEL} ${styles.label}`}>{label}</span>
-        <div className="flex min-w-0 items-center gap-2">
-          {value && <span className="truncate font-mono text-[11px] text-foreground/90">{value}</span>}
-          {action}
+      {(label || value || action) && (
+        <div className="flex min-h-6 items-center justify-between gap-2 pl-1">
+          <span className={`${LABEL} ${styles.label}`}>{label}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            {value && <span className="truncate font-mono text-[11px] text-foreground/90">{value}</span>}
+            {action}
+          </div>
         </div>
-      </div>
+      )}
       {children}
     </div>
   );
@@ -68,6 +71,51 @@ export function SectionTitle({ icon, children, aside }: { icon: ReactNode; child
   );
 }
 
+/** An icon with no box around it — for rows where a bordered button would be noise. */
+export const ICON_GHOST =
+  "flex h-6 w-6 shrink-0 items-center justify-center text-muted transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-30";
+
+// Full class names (not built from parts) so Tailwind can see them.
+const FADE_LAYERS = ["h-8 backdrop-blur-[1px]", "h-6 backdrop-blur-[2px]", "h-3 backdrop-blur-[4px]"] as const;
+
+/** Height of the faded zone — scroll content keeps this much padding so it starts clear of the blur. */
+export const FADE_PADDING = "pt-8 pb-8";
+
+function EdgeFade({ edge }: { edge: "top" | "bottom" }) {
+  const top = edge === "top";
+  // The blur is strongest at the very edge and fades out toward the content.
+  const mask = `linear-gradient(to ${top ? "bottom" : "top"}, #000 0%, transparent 100%)`;
+  return (
+    <div aria-hidden className={`pointer-events-none absolute inset-x-0 h-8 ${top ? "top-0" : "bottom-0"}`}>
+      {FADE_LAYERS.map((layer) => (
+        <div
+          key={layer}
+          className={`absolute inset-x-0 ${top ? "top-0" : "bottom-0"} ${layer}`}
+          style={{ maskImage: mask, WebkitMaskImage: mask }}
+        />
+      ))}
+      <div
+        className={`absolute inset-x-0 h-6 from-surface to-transparent ${top ? "top-0 bg-gradient-to-b" : "bottom-0 bg-gradient-to-t"}`}
+      />
+    </div>
+  );
+}
+
+/**
+ * Gradual blur along the top and bottom edges of a scroll area: three blurred layers of growing strength
+ * and shrinking height, each faded out with a mask, so content dissolves instead of being cut off.
+ * Sits over the scroller and lets clicks through; pair the scroller with FADE_PADDING so the first and
+ * last rows rest outside the blur and only enter it while scrolling.
+ */
+export function EdgeFades() {
+  return (
+    <>
+      <EdgeFade edge="top" />
+      <EdgeFade edge="bottom" />
+    </>
+  );
+}
+
 export const ICON_BUTTON =
   "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent disabled:cursor-not-allowed disabled:opacity-30";
 
@@ -86,6 +134,50 @@ export function Empty({ icon, children }: { icon: ReactNode; children: ReactNode
         {icon}
         <span className="text-[9px] font-bold uppercase tracking-[0.2em]">{children}</span>
       </div>
+    </div>
+  );
+}
+
+export interface IconOption<T extends string> {
+  id: T;
+  label: string;
+  icon: ReactNode;
+  /** Small dot for something that needs attention in a view you are not looking at. */
+  badge?: boolean;
+}
+
+/** A pill of icon buttons that switches between views; the title attribute names each one. */
+export function IconPill<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly IconOption<T>[];
+  value: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div role="tablist" className="flex items-center gap-0.5 rounded-full border border-border bg-surface-raised/60 p-0.5">
+      {options.map((option) => {
+        const active = option.id === value;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-label={option.label}
+            title={option.label}
+            onClick={() => onChange(option.id)}
+            className={`relative flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+              active ? "bg-accent/10 text-accent" : "text-muted hover:text-foreground"
+            }`}
+          >
+            {option.icon}
+            {option.badge && !active && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-danger" />}
+          </button>
+        );
+      })}
     </div>
   );
 }

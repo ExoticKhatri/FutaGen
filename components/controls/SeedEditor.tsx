@@ -20,10 +20,12 @@ interface SeedEditorProps {
   /** Overrides the default full-random generator — lets the parent preserve
    *  locked traits by re-applying them onto a freshly generated seed. */
   buildRandomSeed?: () => string;
+  /** Called with every seed the randomize button (or a reroll) produces, including the first one. */
+  onRandomize?: (seed: string) => void;
 }
 
 const SeedEditor = forwardRef<SeedEditorHandle, SeedEditorProps>((props, ref) => {
-  const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false, buildRandomSeed } = props;
+  const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false, buildRandomSeed, onRandomize } = props;
 
   // Initialize with currentSeed if available, otherwise empty
   const [internalSeed, setInternalSeed] = useState(currentSeed || "");
@@ -56,7 +58,8 @@ const SeedEditor = forwardRef<SeedEditorHandle, SeedEditorProps>((props, ref) =>
     const newSeed = buildRandomSeed ? buildRandomSeed() : generateRandomSeed(characterCount);
     setInternalSeed(newSeed);
     onSeedUpdateRef.current(newSeed);
-  }, [disable, characterCount, buildRandomSeed]);
+    onRandomize?.(newSeed);
+  }, [disable, characterCount, buildRandomSeed, onRandomize]);
 
   useImperativeHandle(ref, () => ({
     triggerRandomize: () => {

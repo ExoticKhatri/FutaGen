@@ -21,6 +21,8 @@ interface ControlsPanelProps {
   artStyleId: string;
   onArtStyleChange: (id: string) => void;
   onResolvedTitles: (titles: TraitTitles) => void;
+  /** Called with every rerolled seed, so the log can keep a history of them. */
+  onRandomize: (seed: string) => void;
   /** Lets the Dock's reroll button trigger the seed editor's randomize. */
   seedEditorRef: Ref<SeedEditorHandle>;
   disabled: boolean;
@@ -36,6 +38,7 @@ export default function ControlsPanel({
   artStyleId,
   onArtStyleChange,
   onResolvedTitles,
+  onRandomize,
   seedEditorRef,
   disabled,
 }: ControlsPanelProps) {
@@ -52,6 +55,7 @@ export default function ControlsPanel({
           characterCount={CHARACTER_COUNT}
           disable={disabled}
           buildRandomSeed={character.rerollSeed}
+          onRandomize={onRandomize}
         />
 
         <CompositionSelector activeId={compositionId} setComp={onCompositionChange} disable={disabled} />
