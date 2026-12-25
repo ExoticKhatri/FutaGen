@@ -60,10 +60,10 @@ export default function Home() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 md:h-dvh md:flex-row md:overflow-hidden xl:gap-6 xl:p-6  2xl:gap-8 2xl:p-8 2xl:pb-8">
+    <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 md:h-dvh md:flex-row md:overflow-hidden xl:gap-6 xl:p-6  2xl:gap-8 2xl:p-8">
       {/* Review panel — on top when stacked (mobile), on the left on desktop. On phones it fills the screen
           (minus the page padding and the floating dock) so its tabs have a fixed height to scroll within. */}
-      <section className="order-1 flex h-[calc(100dvh-7rem)] w-full flex-col md:order-1 md:h-full md:min-h-0 md:w-2/5">
+      <section className="order-1 flex h-[calc(100dvh-7rem)] w-full flex-col md:order-1 md:h-full md:w-2/5">
         <ViewPanel
           seed={seed}
           compositionLabel={compositionLabel}
