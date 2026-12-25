@@ -1,7 +1,6 @@
-import { TraitTitles } from "@/types/data";
-import type { BodyValues } from "@/lib/body/model";
 import { LogEntry } from "@/types/logs";
-import LogsTab from "./LogsTab";
+import type { FlowViewProps } from "./flow/FlowView";
+import LogsTab, { type LogsView } from "./LogsTab";
 import OutputTab, { OutputImage } from "./OutputTab";
 import LibraryTab from "./LibraryTab";
 
@@ -9,13 +8,9 @@ export type ViewTab = "output" | "logs" | "library";
 
 interface ViewPanelProps {
   seed: string;
-  compositionLabel: string;
-  artStyleLabel: string;
-  ratioLabel: string;
-  traitTitles: TraitTitles | null;
-  body: BodyValues;
-  semiPrompt: string;
-  generatedPrompt: string | null;
+  logsView: LogsView;
+  onLogsViewChange: (view: LogsView) => void;
+  flow: FlowViewProps;
   onClearLogs: () => void;
   /** Puts a seed from the log back into the seed editor. */
   onUseSeed: (seed: string) => void;
@@ -30,13 +25,9 @@ interface ViewPanelProps {
 /** The bordered, rounded card — which tab shows is now driven by the Dock, not an in-panel header. */
 export default function ViewPanel({
   seed,
-  compositionLabel,
-  artStyleLabel,
-  ratioLabel,
-  traitTitles,
-  body,
-  semiPrompt,
-  generatedPrompt,
+  logsView,
+  onLogsViewChange,
+  flow,
   onClearLogs,
   onUseSeed,
   activeTab,
@@ -60,13 +51,9 @@ export default function ViewPanel({
       {activeTab === "logs" && (
         <LogsTab
           seed={seed}
-          compositionLabel={compositionLabel}
-          artStyleLabel={artStyleLabel}
-          ratioLabel={ratioLabel}
-          traitTitles={traitTitles}
-          body={body}
-          semiPrompt={semiPrompt}
-          generatedPrompt={generatedPrompt}
+          view={logsView}
+          onViewChange={onLogsViewChange}
+          flow={flow}
           onClearLogs={onClearLogs}
           onUseSeed={onUseSeed}
           canUseSeed={!isGeneratingPrompt && !isGeneratingImage}

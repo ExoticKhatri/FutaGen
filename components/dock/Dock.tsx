@@ -6,6 +6,8 @@ interface DockProps {
   onOpenSettings: () => void;
   onGenerate: () => void;
   isGenerating: boolean;
+  /** True when every runnable phase of the flow is blocked, so Generate would do nothing. */
+  nothingToRun: boolean;
   activeTab: ViewTab;
   onTabChange: (tab: ViewTab) => void;
 }
@@ -20,7 +22,7 @@ const ICON_BUTTON =
   "flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors sm:h-10 sm:w-10";
 const DIVIDER = "mx-0.5 h-5 w-px shrink-0 bg-border sm:mx-1 sm:h-6";
 
-export function Dock({ onReroll, onOpenSettings, onGenerate, isGenerating, activeTab, onTabChange }: DockProps) {
+export function Dock({ onReroll, onOpenSettings, onGenerate, isGenerating, nothingToRun, activeTab, onTabChange }: DockProps) {
   return (
     <nav className="fixed inset-x-0 bottom-4 z-40 flex justify-center px-2 md:static md:z-auto md:mt-4 md:px-0">
       <div className="flex items-center gap-0.5 rounded-full border border-border bg-surface-raised px-1.5 py-1.5 shadow-lg sm:gap-1 sm:px-2 sm:py-2">
@@ -58,8 +60,8 @@ export function Dock({ onReroll, onOpenSettings, onGenerate, isGenerating, activ
         <button
           type="button"
           onClick={onGenerate}
-          disabled={isGenerating}
-          title="Generate prompt + image"
+          disabled={isGenerating || nothingToRun}
+          title={nothingToRun ? "Every phase is blocked — enable one in Logs → Flow" : "Run the flow"}
           className="
             flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[10px] font-bold uppercase tracking-[0.15em]
             text-accent border border-accent/30 bg-accent/5 transition-all
