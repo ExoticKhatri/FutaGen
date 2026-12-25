@@ -38,7 +38,7 @@ export default function ViewPanel({
   imageError,
 }: ViewPanelProps) {
   return (
-    <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-4">
+    <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-3">
       {activeTab === "output" && (
         <OutputTab
           images={images}

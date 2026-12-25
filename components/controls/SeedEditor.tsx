@@ -4,6 +4,11 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { Hash, RefreshCcw } from "lucide-react";
 import { generateRandomSeed } from "@/lib/seed/seedGen";
 
+/** What the parent can call on the editor through its ref. */
+export interface SeedEditorHandle {
+  triggerRandomize: () => void;
+}
+
 interface SeedEditorProps {
   onSeedUpdate: (newSeed: string) => void;
   currentSeed?: string; // Accept the external seed from the page
@@ -17,7 +22,7 @@ interface SeedEditorProps {
   buildRandomSeed?: () => string;
 }
 
-const SeedEditor = forwardRef((props: SeedEditorProps, ref) => {
+const SeedEditor = forwardRef<SeedEditorHandle, SeedEditorProps>((props, ref) => {
   const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false, buildRandomSeed } = props;
 
   // Initialize with currentSeed if available, otherwise empty

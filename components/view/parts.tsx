@@ -1,0 +1,91 @@
+import type { ReactNode } from "react";
+
+/**
+ * The view panel's building blocks. They reuse the body controls' visual language
+ * (rounded-xl surfaces, muted micro-labels, mono values, small bordered icon buttons),
+ * so every panel in the app reads as one system.
+ */
+
+const LABEL = "text-[9px] font-bold uppercase tracking-[0.2em]";
+
+type Tone = "default" | "danger";
+
+const BLOCK_TONE: Record<Tone, { box: string; label: string }> = {
+  default: { box: "border-border bg-surface-raised/60", label: "text-muted" },
+  danger: { box: "border-danger/30 bg-danger/5", label: "text-danger/80" },
+};
+
+interface BlockProps {
+  label: string;
+  /** Mono value on the right of the header. */
+  value?: string;
+  /** Small control on the right of the header (e.g. a copy button). */
+  action?: ReactNode;
+  tone?: Tone;
+  children?: ReactNode;
+}
+
+export function Block({ label, value, action, tone = "default", children }: BlockProps) {
+  const styles = BLOCK_TONE[tone];
+  return (
+    <div className={`space-y-2.5 rounded-xl border p-3 ${styles.box}`}>
+      <div className="flex min-h-6 items-center justify-between gap-2 pl-1">
+        <span className={`${LABEL} ${styles.label}`}>{label}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          {value && <span className="truncate font-mono text-[11px] text-foreground/90">{value}</span>}
+          {action}
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Label / value rows — one line each, so a long selection stays short. */
+export function Rows({ items }: { items: readonly (readonly [label: string, value: string])[] }) {
+  return (
+    <dl className="space-y-1.5 px-1">
+      {items.map(([label, value]) => (
+        <div key={label} className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-2">
+          <dt className="truncate text-[9px] font-bold uppercase tracking-[0.15em] text-muted">{label}</dt>
+          <dd className="break-words font-mono text-[11px] text-foreground/90">{value || "—"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Icon + caps title, same as the "Body" and "Trait configuration" headings. */
+export function SectionTitle({ icon, children, aside }: { icon: ReactNode; children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex min-h-6 items-center justify-between gap-2 px-1">
+      <div className="flex items-center gap-2 text-accent">
+        {icon}
+        <h2 className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/90">{children}</h2>
+      </div>
+      {aside}
+    </div>
+  );
+}
+
+export const ICON_BUTTON =
+  "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent disabled:cursor-not-allowed disabled:opacity-30";
+
+/** The text-button counterpart of ICON_BUTTON, for actions that need a word. */
+export const TEXT_BUTTON =
+  "flex items-center justify-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-muted transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent disabled:cursor-not-allowed disabled:opacity-40";
+
+export const DANGER_TEXT_BUTTON =
+  "flex items-center justify-center gap-1.5 rounded-md border border-danger/30 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.15em] text-danger/90 transition-colors hover:bg-danger hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Dashed placeholder used for every empty state. */
+export function Empty({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 items-center justify-center rounded-xl border border-dashed border-border bg-surface-raised/40">
+      <div className="flex flex-col items-center gap-2 text-muted">
+        {icon}
+        <span className="text-[9px] font-bold uppercase tracking-[0.2em]">{children}</span>
+      </div>
+    </div>
+  );
+}

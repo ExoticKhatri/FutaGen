@@ -1,6 +1,6 @@
 import { GENERATOR_CONFIG } from "./config";
 import { MappedTraits } from "@/types/data";
-import { TraitCategory } from "@/types/traits";
+import { StandardTraitCategory, TraitCategory } from "@/types/traits";
 import { BODY_BLOCK_LENGTH, decodeBody, encodeBody } from "@/lib/body/seed";
 import type { BodyValues } from "@/lib/body/model";
 
@@ -210,7 +210,7 @@ export function getEnabledSpecialSlotCount(): number {
   return special_slots.filter(isEnabled).length;
 }
 
-const STANDARD_TRAIT_CATEGORIES: Exclude<TraitCategory, 'special'>[] = [
+const STANDARD_TRAIT_CATEGORIES: StandardTraitCategory[] = [
   'eyes', 'face', 'hair', 'horns', 'mood', 'outfit', 'pose', 'skin',
 ];
 

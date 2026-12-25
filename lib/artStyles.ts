@@ -14,7 +14,7 @@ export const ART_STYLES = [
   {
     id: 'anime_suzume',
     label: 'Suzume Anime',
-    description: 'Soft Japanese Suzume anime style inspired by Makoto Shinkai. Clean precise linework with gentle weight variation, smooth cel shading with gradient transitions, high-saturation vibrant colors, warm cinematic light bloom, professional anime key visual quality.',
+    description: 'Soft Japanese Suzume anime style inspired by Makoto Shinkai. Clean precise linework with gentle weight variation, high-saturation vibrant colors, warm cinematic light, professional anime key visual quality.',
     enabled: true,
   },
   {

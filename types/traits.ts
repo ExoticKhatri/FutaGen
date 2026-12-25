@@ -59,3 +59,6 @@ export type CharacterBuild = Record<TraitCategory, TraitVariant>;
 export const segmentToBase10 = (segment: string): number => {
   return parseInt(segment, 36);
 };
+
+/** Every category except `special`, which is a variable-length list rather than a single slot. */
+export type StandardTraitCategory = Exclude<TraitCategory, 'special'>;

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { Sliders } from "lucide-react";
-import { TraitCategory, TraitVariant } from "@/types/traits";
+import { StandardTraitCategory, TraitCategory, TraitVariant } from "@/types/traits";
 import { TRAIT_LIBRARY } from "@/data/demonlady";
 import {
   decodeSeed,
@@ -34,8 +34,8 @@ interface TraitGridProps {
   onResolvedAllTitles?: (titles: TraitTitles[]) => void;
   disabled?: boolean;
   /** Which standard categories are locked — reroll skips these */
-  lockedCats: ReadonlySet<Exclude<TraitCategory, "special">>;
-  onToggleCatLock: (cat: Exclude<TraitCategory, "special">) => void;
+  lockedCats: ReadonlySet<StandardTraitCategory>;
+  onToggleCatLock: (cat: StandardTraitCategory) => void;
   /** Which special slots (by index) are locked — reroll skips these */
   lockedSpecialSlots: ReadonlySet<number>;
   onToggleSpecialLock: (slotIndex: number) => void;
@@ -44,7 +44,7 @@ interface TraitGridProps {
 /** The enabled standard trait categories (everything except 'special', and
  *  minus whatever's flagged `enabled: false` in GENERATOR_CONFIG.SEED.TRAIT_MAP). */
 const STANDARD_CATS = getEnabledTraitCategories().filter(
-  (c): c is Exclude<TraitCategory, "special"> => c !== "special"
+  (c): c is StandardTraitCategory => c !== "special"
 );
 
 /** How many special-trait dropdowns to render (0–2 right now, one slot is disabled). */
@@ -152,7 +152,7 @@ export default function TraitGrid({
   // ── 6. Handlers ───────────────────────────────────────────────────────────
 
   const handleStandardChange = (
-    cat: Exclude<TraitCategory, "special">,
+    cat: StandardTraitCategory,
     selectedBase36: string
   ) => {
     // Guard: don't encode an empty value (library not loaded yet)
