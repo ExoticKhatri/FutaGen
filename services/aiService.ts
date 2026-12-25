@@ -1,4 +1,4 @@
-import { enhanceImagePrompt } from "@/actions/enhance_prompt";
+import { enhanceImagePrompt } from "@/actions/enhance_prompt_openai";
 import { enhanceImagePromptGemini } from "@/actions/enhance_prompt_gemini";
 import { generateAndSaveImages, type GenerateAndSaveResult } from "@/actions/generate_and_save";
 import { EnhancePromptResult } from "@/lib/prompt/promptEnhancer";

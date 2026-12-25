@@ -6,7 +6,7 @@ import { parseGenerationMeta } from "@/lib/library/validateMeta";
 import { saveGeneration } from "@/lib/library/saveGeneration";
 import { clampImageCount, isAiProvider } from "@/lib/settings/appSettings";
 import type { SaveOutcome } from "@/types/library";
-import { generateDemonLadyImage } from "./generate_image";
+import { generateDemonLadyImage } from "./generate_image_gemini";
 import { generateDemonLadyImageOpenAI } from "./generate_image_openai";
 
 export interface GenerateAndSaveResult extends GenerateImageResult {

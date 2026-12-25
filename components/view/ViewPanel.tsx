@@ -17,8 +17,6 @@ interface ViewPanelProps {
   activeTab: ViewTab;
   logs: LogEntry[];
   images: OutputImage[];
-  isGeneratingPrompt: boolean;
-  isGeneratingImage: boolean;
   imageError: string | null;
 }
 
@@ -33,17 +31,16 @@ export default function ViewPanel({
   activeTab,
   logs,
   images,
-  isGeneratingPrompt,
-  isGeneratingImage,
   imageError,
 }: ViewPanelProps) {
   return (
     <div className="relative z-0 flex-1 min-h-0 overflow-hidden flex flex-col rounded-2xl border border-border bg-surface p-3 xl:p-4 2xl:p-5">
       {activeTab === "output" && (
         <OutputTab
+          seed={seed}
           images={images}
-          isGeneratingPrompt={isGeneratingPrompt}
-          isGeneratingImage={isGeneratingImage}
+          runs={flow.runs}
+          blocked={flow.blocked}
           imageError={imageError}
         />
       )}
@@ -56,7 +53,7 @@ export default function ViewPanel({
           flow={flow}
           onClearLogs={onClearLogs}
           onUseSeed={onUseSeed}
-          canUseSeed={!isGeneratingPrompt && !isGeneratingImage}
+          canUseSeed={!flow.isGenerating}
           logs={logs}
         />
       )}

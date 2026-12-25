@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { ImageOff, Library, Loader2, RefreshCw } from "lucide-react";
+import { useRef, useState } from "react";
+import { AlertTriangle, ImageOff } from "lucide-react";
 import type { LibraryItem } from "@/types/library";
 import LibraryDetail from "./library/LibraryDetail";
+import MasonryGrid, { MasonrySkeleton } from "./library/MasonryGrid";
 import { useLibrary } from "./library/useLibrary";
-import { Block, Empty, ICON_BUTTON, SectionTitle, TEXT_BUTTON } from "./parts";
+import { Empty } from "./parts";
 
-/** Every generated image that was saved to Cloudinary, newest first. */
+/** Every generated image that was saved to Cloudinary, newest first, as a masonry that fills the panel. */
 export default function LibraryTab() {
-  const { items, nextCursor, loading, error, refresh, loadMore, removeItem } = useLibrary();
+  const { items, nextCursor, loading, error, loadMore, removeItem } = useLibrary();
   const [selected, setSelected] = useState<LibraryItem | null>(null);
+  const scrollTopRef = useRef(0);
 
   if (selected) {
     return (
@@ -25,69 +27,26 @@ export default function LibraryTab() {
     );
   }
 
+  if (items.length === 0) {
+    if (loading) return <MasonrySkeleton />;
+    return error ? (
+      <Empty icon={<AlertTriangle size={18} className="text-danger" />}>{error}</Empty>
+    ) : (
+      <Empty icon={<ImageOff size={18} />}>Nothing saved yet</Empty>
+    );
+  }
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <SectionTitle
-        icon={<Library size={12} />}
-        aside={
-          <div className="flex items-center gap-2">
-            {items.length > 0 && (
-              <span className="font-mono text-[11px] text-muted">
-                {items.length}
-                {nextCursor ? "+" : ""}
-              </span>
-            )}
-            <button type="button" onClick={refresh} disabled={loading} title="Refresh" aria-label="Refresh" className={ICON_BUTTON}>
-              <RefreshCw size={11} className={loading ? "animate-spin" : ""} />
-            </button>
-          </div>
-        }
-      >
-        Library
-      </SectionTitle>
-
-      {error && (
-        <Block label="Error" tone="danger">
-          <p className="px-1 text-[11px] text-foreground/80">{error}</p>
-        </Block>
-      )}
-
-      {items.length > 0 ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
-            {items.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(item)}
-                  title={`${item.artStyle} · ${new Date(item.createdAt).toLocaleString()}`}
-                  className="group block w-full overflow-hidden rounded-xl border border-border bg-surface-raised/60 transition-colors hover:border-accent/40 focus-visible:border-accent"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.thumbUrl}
-                    alt={`${item.artStyle} character, seed ${item.seed}`}
-                    loading="lazy"
-                    decoding="async"
-                    width={item.width || undefined}
-                    height={item.height || undefined}
-                    className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {nextCursor && (
-            <button type="button" onClick={loadMore} disabled={loading} className={`${TEXT_BUTTON} mt-3 w-full`}>
-              {loading ? "Loading" : "Load more"}
-            </button>
-          )}
-        </div>
-      ) : (
-        <Empty icon={loading ? <Loader2 size={18} className="animate-spin text-accent" /> : <ImageOff size={18} />}>
-          {loading ? "Loading" : "Nothing saved yet"}
-        </Empty>
-      )}
-    </div>
+    <>
+      <MasonryGrid
+        items={items}
+        hasMore={nextCursor !== null}
+        loading={loading}
+        onLoadMore={loadMore}
+        onOpen={setSelected}
+        scrollTopRef={scrollTopRef}
+      />
+      {error && <p className="shrink-0 px-1 pt-2 text-center font-mono text-[11px] text-danger/80">{error}</p>}
+    </>
   );
 }

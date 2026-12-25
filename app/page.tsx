@@ -78,9 +78,8 @@ export default function Home() {
 
   return (
     <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 md:h-dvh md:flex-row xl:gap-6 xl:p-6  2xl:gap-8 2xl:p-8">
-      {/* Review panel — on top when stacked (mobile), on the left on desktop. On phones it fills the screen
-          (minus the page padding and the floating dock) so its tabs have a fixed height to scroll within. */}
-      <section className="order-1 flex h-[calc(100dvh-7rem)] w-full flex-col md:order-1 md:h-full md:w-2/5">
+      {/* Review panel — on top when stacked (mobile), on the left on desktop. On phones it fills the screen*/}
+      <section className="order-1 flex h-[calc(100dvh-6rem)] w-full flex-col md:order-1 md:h-full md:w-2/5">
         <ViewPanel
           seed={seed}
           logsView={logsView}
@@ -101,8 +100,6 @@ export default function Home() {
           activeTab={activeTab}
           logs={generation.logs}
           images={generation.images}
-          isGeneratingPrompt={generation.isGeneratingPrompt}
-          isGeneratingImage={generation.isGeneratingImage}
           imageError={generation.imageError}
         />
 

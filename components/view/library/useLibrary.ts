@@ -11,7 +11,7 @@ interface LibraryState {
 
 const INITIAL: LibraryState = { items: [], nextCursor: null, loading: true, error: null };
 
-/** Newest-first pages of saved images, loaded on mount, with refresh and load-more. */
+/** Newest-first pages of saved images, loaded on mount, with load-more (it reloads whenever the tab is opened). */
 export function useLibrary() {
   const [state, setState] = useState<LibraryState>(INITIAL);
   // Only the latest request may write state, so a slow refresh can't overwrite a newer one.
@@ -33,11 +33,6 @@ export function useLibrary() {
     void load(null);
   }, [load]);
 
-  const refresh = useCallback(() => {
-    setState({ ...INITIAL });
-    void load(null);
-  }, [load]);
-
   const loadMore = useCallback(() => {
     if (!state.nextCursor || state.loading) return;
     setState((prev) => ({ ...prev, loading: true }));
@@ -49,5 +44,5 @@ export function useLibrary() {
     setState((prev) => ({ ...prev, items: prev.items.filter((item) => item.id !== id) }));
   }, []);
 
-  return { ...state, refresh, loadMore, removeItem };
+  return { ...state, loadMore, removeItem };
 }
