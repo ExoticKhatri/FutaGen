@@ -19,6 +19,7 @@ export function buildSelectionGroups(input: SelectionInput): SelectionGroups {
   const groups: LabelledRow[][] = [
     [
       ["Seed", input.seed],
+      ["Mode", input.selection.mode.label],
       ["Framing", input.selection.framing.label],
       ["Style", input.selection.artStyle.label],
       ["Ratio", input.selection.ratio.label],

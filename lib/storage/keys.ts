@@ -14,7 +14,8 @@ export const DELETE_PIN_STORAGE_KEY = "futagen:delete_pin";
 /** The key the encrypted values are locked with. */
 export const DEVICE_KEY_STORAGE_KEY = "futagen:device_key";
 
-/** Plain preferences: which provider handles each step, and how many images. */
+/** Plain preferences: the generation mode, which provider handles each step, and how many images. */
+export const MODE_STORAGE_KEY = "futagen:mode";
 export const PROMPT_PROVIDER_STORAGE_KEY = "futagen:prompt_provider";
 export const IMAGE_PROVIDER_STORAGE_KEY = "futagen:image_provider";
 export const IMAGE_COUNT_STORAGE_KEY = "futagen:image_count";

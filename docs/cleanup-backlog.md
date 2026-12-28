@@ -65,6 +65,8 @@ These came out of an audit as a side effect (new shared modules, or a file edite
 
 - [ ] The skin modifier (2026-12-28): `lib/skin/`, `hooks/page/useSkin.ts`, `components/controls/{SkinModifier,SkinFeature,ColourBackdrop}.tsx`, and the new options of `SliderSelector` (`colours`) and `GraphSelector` (`backdrop`, `dotColour`). Not yet tried with a real generated image.
 - [ ] The old skin list (`data/demonlady/skin.ts`) and its 2 seed characters are switched off but still there. Removing them changes the seed length again.
+- [ ] Dating page (2026-12-28), UI only: `app/discover/`, `components/dating/`, `hooks/dating/`, `lib/dating/`. Still to do: generate 5 to 7 Post images per character, real names and bios.
+- [ ] Generation modes (2026-12-28): `lib/options/mode.ts`, `lib/prompt/modes.ts`, `components/dock/settings/ChoicePicker.tsx`. Character sheet and Post not yet tried with a real generated image.
 
 ## Not audited yet
 

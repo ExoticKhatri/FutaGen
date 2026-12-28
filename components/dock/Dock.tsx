@@ -1,11 +1,13 @@
 import { memo, type KeyboardEvent } from "react";
-import { Dices, Library, Loader2, Settings, Wand2, Workflow } from "lucide-react";
+import { Dices, Heart, House, Library, Loader2, Settings, Wand2, Workflow } from "lucide-react";
 import { VIEW_TABS, type ViewTab } from "@/lib/view";
 import DockButton from "./DockButton";
 
 interface DockProps {
   onReroll: () => void;
   onOpenSettings: () => void;
+  onOpenDiscover: () => void;
+  onOpenHome: () => void;
   /** With nothing to run, this opens the flow so the user can see what is blocked. */
   onGenerate: () => void;
   isGenerating: boolean;
@@ -39,7 +41,7 @@ function generateText({ isGenerating, nothingToRun, seedIncomplete }: Pick<DockP
   return { label: "Generate", title: "Run the flow (Ctrl+Enter)" };
 }
 
-export const Dock = memo(function Dock({ onReroll, onOpenSettings, onGenerate, isGenerating, nothingToRun, seedIncomplete, activeTab, onTabChange }: DockProps) {
+export const Dock = memo(function Dock({ onReroll, onOpenSettings, onOpenDiscover, onOpenHome, onGenerate, isGenerating, nothingToRun, seedIncomplete, activeTab, onTabChange }: DockProps) {
   const generate = generateText({ isGenerating, nothingToRun, seedIncomplete });
   const activeIndex = VIEW_TABS.findIndex((tab) => tab.id === activeTab);
 
@@ -52,6 +54,11 @@ export const Dock = memo(function Dock({ onReroll, onOpenSettings, onGenerate, i
         onKeyDown={moveFocus}
         className="flex items-center rounded-full border border-border bg-linear-to-b from-white/10 to-white/3 px-1 py-1.5 shadow-lg shadow-black/50 backdrop-blur-xl backdrop-saturate-150 [--dock-button:2.75rem] [--dock-gap:0px] gap-(--dock-gap) sm:px-2 sm:[--dock-button:2.5rem] sm:[--dock-gap:0.25rem]"
       >
+        {/* The narrowest phones have no room for it; there the browser's back button does the job. */}
+        <DockButton label="Home" title={isGenerating ? LOCKED_TITLE : "Home"} onClick={onOpenHome} disabled={isGenerating} className="max-[359px]:hidden">
+          <House size={16} />
+        </DockButton>
+
         <DockButton label="Reroll seed" title={isGenerating ? LOCKED_TITLE : "Reroll seed"} onClick={onReroll} disabled={isGenerating}>
           <Dices size={16} />
         </DockButton>
@@ -92,6 +99,10 @@ export const Dock = memo(function Dock({ onReroll, onOpenSettings, onGenerate, i
         </DockButton>
 
         <div className={DIVIDER} />
+
+        <DockButton label="Discover" title={isGenerating ? LOCKED_TITLE : "Discover — the dating page"} onClick={onOpenDiscover} disabled={isGenerating}>
+          <Heart size={16} />
+        </DockButton>
 
         <DockButton label="Settings" title={isGenerating ? LOCKED_TITLE : "Settings"} onClick={onOpenSettings} disabled={isGenerating}>
           <Settings size={16} />

@@ -26,7 +26,7 @@ export async function generatePrompt(semiPrompt: string, settings: AppSettings):
   const provider = settings.promptProvider;
   const apiKey = await loadApiKey(provider);
   if (apiKey === null) return { prompt: null, error: UNREADABLE_KEY_MESSAGE };
-  return orElse(() => enhancePrompt(provider, semiPrompt, apiKey), { prompt: null, error: UNREACHABLE_MESSAGE });
+  return orElse(() => enhancePrompt(provider, semiPrompt, settings.mode, apiKey), { prompt: null, error: UNREACHABLE_MESSAGE });
 }
 
 const noImages = (error: string): GenerateAndSaveResult => ({ images: [], error, save: { saved: 0, error: null } });

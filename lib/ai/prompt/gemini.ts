@@ -3,7 +3,6 @@ import { refusedMessage } from "@/lib/ai/failure";
 import { requestAi, TEXT_TIMEOUT_MS } from "@/lib/ai/request";
 import type { EnhancePromptResult } from "@/types/ai";
 import type { PromptRequest } from "./enhance";
-import { PROMPT_ENHANCER_SYSTEM_PROMPT } from "./systemPrompt";
 
 /** Google's current general text model. It takes no `temperature`. */
 export const DEFAULT_GEMINI_TEXT_MODEL = "gemini-3.8-flash";
@@ -20,7 +19,7 @@ interface GenerateContentResponse {
 const REFUSALS = new Set(["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION", "SPII"]);
 
 /** Calls Gemini with the same fixed enhancer rules used for the OpenAI path. */
-export async function requestGeminiPrompt({ semiPrompt, apiKey, model }: PromptRequest): Promise<EnhancePromptResult> {
+export async function requestGeminiPrompt({ systemPrompt, semiPrompt, apiKey, model }: PromptRequest): Promise<EnhancePromptResult> {
   const { json, error } = await requestAi<GenerateContentResponse>({
     provider: "gemini",
     url: GENERATE_CONTENT_URL(model),
@@ -28,7 +27,7 @@ export async function requestGeminiPrompt({ semiPrompt, apiKey, model }: PromptR
     timeoutMs: TEXT_TIMEOUT_MS,
     retry: true,
     body: {
-      systemInstruction: { parts: [{ text: PROMPT_ENHANCER_SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: "user", parts: [{ text: semiPrompt }] }],
     },
   });

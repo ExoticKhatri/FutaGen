@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { Check, ImageIcon, Settings, Sparkles, X } from "lucide-react";
+import { Check, ImageIcon, LayoutGrid, Settings, Sparkles, X } from "lucide-react";
 import { PRIMARY_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
 import SectionTitle from "@/components/ui/layout/SectionTitle";
 import type { KeyChanges } from "@/lib/settings/apiKeys";
-import { AI_PROVIDERS, type AiProvider, type EnvKeyAvailability } from "@/lib/settings/providers";
+import { AI_PROVIDERS, PROVIDERS, type AiProvider, type EnvKeyAvailability } from "@/lib/settings/providers";
 import type { AppSettings } from "@/lib/settings/appSettings";
+import { MODES } from "@/lib/options/mode";
 import ApiKeyField, { type KeyDraft } from "./ApiKeyField";
+import ChoicePicker from "./ChoicePicker";
 import ImageCountSlider from "./ImageCountSlider";
-import ProviderPicker from "./ProviderPicker";
 
 interface SettingsModalProps {
   /** Pass a stable function: the close-after-save timer restarts if it changes. */
@@ -24,6 +25,7 @@ interface SettingsModalProps {
 type SaveStatus = "idle" | "saving" | "saved" | "failed";
 
 const EMPTY_KEY_DRAFT: KeyDraft = { typed: "", remove: false };
+const PROVIDER_OPTIONS = AI_PROVIDERS.map((id) => ({ id, label: PROVIDERS[id].name }));
 const CLOSE_AFTER_SAVE_MS = 900;
 
 /** What saving does to one provider's key: replace it, remove it, or leave it. */
@@ -52,6 +54,7 @@ export default function SettingsModal({ onClose, settings, storedKeys, onSave, e
   const pressedOutside = useRef(false);
 
   const dirty =
+    draft.mode !== settings.mode ||
     draft.promptProvider !== settings.promptProvider ||
     draft.imageProvider !== settings.imageProvider ||
     draft.imageCount !== settings.imageCount ||
@@ -114,6 +117,14 @@ export default function SettingsModal({ onClose, settings, storedKeys, onSave, e
           Settings
         </SectionTitle>
 
+        <ChoicePicker
+          icon={LayoutGrid}
+          label="Mode"
+          options={MODES}
+          value={draft.mode}
+          onChange={(mode) => setDraft((d) => ({ ...d, mode }))}
+        />
+
         {AI_PROVIDERS.map((provider) => (
           <ApiKeyField
             key={provider}
@@ -128,15 +139,17 @@ export default function SettingsModal({ onClose, settings, storedKeys, onSave, e
         <ImageCountSlider value={draft.imageCount} onChange={(imageCount) => setDraft((d) => ({ ...d, imageCount }))} />
 
         <div className="space-y-3">
-          <ProviderPicker
+          <ChoicePicker
             icon={Sparkles}
             label="Prompt model"
+            options={PROVIDER_OPTIONS}
             value={draft.promptProvider}
             onChange={(promptProvider) => setDraft((d) => ({ ...d, promptProvider }))}
           />
-          <ProviderPicker
+          <ChoicePicker
             icon={ImageIcon}
             label="Image model"
+            options={PROVIDER_OPTIONS}
             value={draft.imageProvider}
             onChange={(imageProvider) => setDraft((d) => ({ ...d, imageProvider }))}
           />

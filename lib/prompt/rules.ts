@@ -1,9 +1,11 @@
 import type { FramingId } from "@/lib/options/framing";
+import type { ModeId } from "@/lib/options/mode";
+import { MODE_PROMPTS } from "./modes";
 
 /**
  * The fixed prompt rules, written once. The semi prompt, the AI enhancer's system
  * prompt and the closing "non-negotiable" block all read from here, so a rule can
- * be tuned in one place and the three stages can never disagree.
+ * be tuned in one place and the three stages can never disagree. What differs per mode is in modes.ts.
  */
 
 /** Share of her body the clothing covers: a target in both directions, for every outfit. */
@@ -15,11 +17,6 @@ export const CLOTHING_RULE =
   `Never add any footwear: no shoes, boots, heels, sandals, slippers, socks or stockings, even if the outfit usually comes with them. ` +
   `Any feet in frame are completely bare.`;
 
-/** Fully opaque and flat — a transparent or cut-out look is the failure this prevents. */
-export const BACKGROUND_RULE =
-  "The background is a flat, solid, fully opaque pure white (#FFFFFF) filling the whole frame. Never transparent or cut-out, " +
-  "with no texture, gradient, floor, shadow, glow or props.";
-
 /** Framing-specific rule: what must stay fully in frame, uncropped. One entry per framing, so none can be missing. */
 const CROP_RULES: Record<FramingId, string> = {
   full_body: "Nothing should be cropped.",
@@ -28,11 +25,12 @@ const CROP_RULES: Record<FramingId, string> = {
   waist_up: "Her head, horns, and hair should not be cropped.",
 };
 
-export function cropRuleFor(framingId: FramingId): string {
-  return CROP_RULES[framingId];
+export function cropRuleFor(framingId: FramingId, mode: ModeId): string {
+  return MODE_PROMPTS[mode].cropRule ?? CROP_RULES[framingId];
 }
 
 export interface PromptRequirements {
+  mode: ModeId;
   artStyleLabel: string;
   artStyleDescription: string;
   framingLabel: string;
@@ -50,12 +48,14 @@ export function artStyleSentence({ artStyleLabel, artStyleDescription }: PromptR
  * but a rewrite can still drop them, so the rules that matter most are restated verbatim.
  */
 function buildRequirementsBlock(req: PromptRequirements): string {
+  const { requirement, framing, background } = MODE_PROMPTS[req.mode];
   return [
     "Requirements that must all hold:",
     `- Art style: ${artStyleSentence(req)}. Everything is drawn in this style; never photorealistic unless that is the style.`,
-    `- Framing: a ${req.framingLabel} image. ${cropRuleFor(req.framingId)}`,
+    ...(requirement ? [`- ${requirement.name}: ${requirement.rule}`] : []),
+    `- Framing: ${framing(req.framingLabel)} ${cropRuleFor(req.framingId, req.mode)}`,
     `- Clothing: ${CLOTHING_RULE}`,
-    `- Background: ${BACKGROUND_RULE}`,
+    `- Background: ${background}`,
   ].join("\n");
 }
 

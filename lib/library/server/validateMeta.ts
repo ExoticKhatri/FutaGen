@@ -4,6 +4,7 @@ import { describeBody } from "@/lib/body/prompt";
 import { artStyleRef, isArtStyleId } from "@/lib/options/artStyles";
 import { aspectRatioRef, type AspectRatioId } from "@/lib/options/aspectRatio";
 import { framingRef, isFramingId } from "@/lib/options/framing";
+import { isModeId, modeRef, traitsInMode } from "@/lib/options/mode";
 import { CHARACTER_INDEX, SEED_LENGTH } from "@/lib/seed/config";
 import { isCompleteSeed, normalizeSeed } from "@/lib/seed/normalize";
 import { readBody } from "@/lib/seed/seedEngine";
@@ -31,17 +32,18 @@ const isSeed = (value: unknown): value is string =>
  */
 export function parseGenerationMeta(input: unknown, used: UsedForGeneration): GenerationMeta | null {
   if (!isObject(input)) return null;
-  const { seed, framingId, artStyleId, semiPrompt, promptProvider } = input;
-  if (!isSeed(seed) || !isFramingId(framingId) || !isArtStyleId(artStyleId) || !isAiProvider(promptProvider)) return null;
+  const { seed, mode, framingId, artStyleId, semiPrompt, promptProvider } = input;
+  if (!isSeed(seed) || !isModeId(mode) || !isFramingId(framingId) || !isArtStyleId(artStyleId) || !isAiProvider(promptProvider)) return null;
   if (typeof semiPrompt !== "string" || semiPrompt.length > MAX_PROMPT) return null;
 
   const values = readBody(seed, CHARACTER_INDEX);
   return {
     seed,
+    mode: modeRef(mode),
     framing: framingRef(framingId),
     artStyle: artStyleRef(artStyleId),
     ratio: aspectRatioRef(used.aspectRatioId),
-    traits: resolveTraits(seed, TRAIT_LIBRARY, CHARACTER_INDEX).titles,
+    traits: traitsInMode(mode, resolveTraits(seed, TRAIT_LIBRARY, CHARACTER_INDEX).titles),
     body: { values, summary: describeBody(values) },
     semiPrompt,
     prompt: used.prompt,

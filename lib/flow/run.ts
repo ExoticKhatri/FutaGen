@@ -69,6 +69,7 @@ const failed = (error: string): PhaseRun => ({ status: "error", error });
 async function makeImages(prompt: string, { input, settings, steps }: RunOptions): Promise<Partial<RunState> | { error: string }> {
   const details: GenerationDetails = {
     seed: input.seed,
+    mode: input.selection.mode.id,
     framingId: input.selection.framing.id,
     artStyleId: input.selection.artStyle.id,
     semiPrompt: input.semiPrompt,

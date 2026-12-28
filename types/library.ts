@@ -1,6 +1,7 @@
 import type { BodyValues } from "@/lib/body/model";
 import type { ArtStyleId } from "@/lib/options/artStyles";
 import type { FramingId } from "@/lib/options/framing";
+import type { ModeId } from "@/lib/options/mode";
 import type { Choice } from "@/types/choice";
 import type { LabelledRow } from "@/types/row";
 import type { AiProvider } from "@/lib/settings/providers";
@@ -11,10 +12,12 @@ export const LIBRARY_RECORD_VERSION = 1;
 
 /**
  * Everything saved about one generation — enough to read it back
- * and to rebuild it (seed + framing + style + ratio reproduce the semi prompt).
+ * and to rebuild it (mode + seed + framing + style + ratio reproduce the semi prompt).
  */
 export interface GenerationMeta {
   seed: string;
+  /** Missing on images saved before there were modes; those are simple ones. */
+  mode?: Choice;
   framing: Choice;
   artStyle: Choice;
   ratio: Choice;
@@ -35,6 +38,7 @@ export interface GenerationMeta {
 /** The part only the browser knows. The server works out the rest from the seed and from what it really used. */
 export interface GenerationDetails {
   seed: string;
+  mode: ModeId;
   framingId: FramingId;
   artStyleId: ArtStyleId;
   semiPrompt: string;

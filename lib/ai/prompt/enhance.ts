@@ -1,12 +1,16 @@
 import "server-only";
 import { missingKeyMessage, resolveApiKey } from "@/lib/ai/keys";
+import type { ModeId } from "@/lib/options/mode";
 import type { AiProvider } from "@/lib/settings/providers";
 import type { EnhancePromptResult } from "@/types/ai";
 import { DEFAULT_GEMINI_TEXT_MODEL, requestGeminiPrompt } from "./gemini";
 import { DEFAULT_OPENAI_TEXT_MODEL, requestOpenAiPrompt } from "./openai";
+import { enhancerSystemPrompt } from "./systemPrompt";
 
 /** What each provider's client is handed; the semi prompt is never empty. */
 export interface PromptRequest {
+  /** The enhancer's rules for the current mode. */
+  systemPrompt: string;
   semiPrompt: string;
   apiKey: string;
   model: string;
@@ -27,6 +31,7 @@ const SETUPS: Record<AiProvider, () => ProviderSetup> = {
 export async function enhanceWithProvider(
   provider: AiProvider,
   rawSemiPrompt: string,
+  mode: ModeId,
   clientApiKey: string | undefined
 ): Promise<EnhancePromptResult> {
   const semiPrompt = rawSemiPrompt.trim();
@@ -34,5 +39,5 @@ export async function enhanceWithProvider(
   const apiKey = resolveApiKey(provider, clientApiKey);
   if (!apiKey) return { prompt: null, error: missingKeyMessage(provider) };
   const { model, request } = SETUPS[provider]();
-  return request({ semiPrompt, apiKey, model });
+  return request({ systemPrompt: enhancerSystemPrompt(mode), semiPrompt, apiKey, model });
 }

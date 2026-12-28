@@ -1,6 +1,6 @@
 /**
  * The generation flow as an ordered list of phases. A phase marked `blockable` can be switched off by the
- * user — the flow then carries on without it. Later steps (image enhancement, character sheet, profile)
+ * user — the flow then carries on without it. Later steps (image enhancement, profile)
  * are added here as new entries; the Flow view and the plan storage pick them up from this list.
  */
 

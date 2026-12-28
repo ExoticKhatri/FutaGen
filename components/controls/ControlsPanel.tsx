@@ -23,6 +23,7 @@ interface ControlsPanelProps {
  * The memo skips renders for generation progress; a seed change does re-render it.
  */
 export default memo(function ControlsPanel({ character, output, disabled }: ControlsPanelProps) {
+  const { fixed, note } = output.mode;
   return (
     <div className="space-y-6">
       {/* Phones: stacked. md+: one row. Each column spans a heading row and a content row, so they line up. */}
@@ -35,10 +36,12 @@ export default memo(function ControlsPanel({ character, output, disabled }: Cont
           disabled={disabled}
         />
 
-        <FramingSelector value={output.framingId} onChange={output.setFramingId} disabled={disabled} />
+        <FramingSelector value={output.framingId} onChange={output.setFramingId} disabled={disabled || fixed !== undefined} />
 
-        <RatioSelector value={output.ratioId} onChange={output.setRatioId} disabled={disabled} />
+        <RatioSelector value={output.ratioId} onChange={output.setRatioId} disabled={disabled || fixed !== undefined} />
       </div>
+
+      {note && <p className="px-1 text-[10px] text-muted">{note}</p>}
 
       <ArtStyleSelector value={output.artStyleId} onChange={output.setArtStyleId} disabled={disabled} />
 
@@ -55,6 +58,7 @@ export default memo(function ControlsPanel({ character, output, disabled }: Cont
 
       <TraitGrid
         traits={character.traits}
+        fixedPose={fixed?.pose}
         onTraitChange={character.changeTrait}
         onSpecialChange={character.changeSpecial}
         disabled={disabled}

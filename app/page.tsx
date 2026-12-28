@@ -1,131 +1,39 @@
-"use client";
+import Link from "next/link";
+import { ArrowUpRight, Heart } from "lucide-react";
+import { CAPS_LABEL } from "@/utils/labels";
 
-import { useCallback, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
-import ControlsPanel from "@/components/controls/ControlsPanel";
-import ErrorBoundary from "@/components/error/ErrorBoundary";
-import { Dock } from "@/components/dock/Dock";
-import ViewPanel from "@/components/view/ViewPanel";
-import { useAppSettings } from "@/hooks/page/useAppSettings";
-import { useCharacterSeed } from "@/hooks/page/useCharacterSeed";
-import { useFlowPlan } from "@/hooks/page/useFlowPlan";
-import { useGeneration } from "@/hooks/page/useGeneration";
-import { useGeneratorDraft } from "@/hooks/page/useGeneratorDraft";
-import { useLeaveWarning } from "@/hooks/shared/useLeaveWarning";
-import { useStableCallback } from "@/hooks/shared/useStableCallback";
-import { useSubmitShortcut } from "@/hooks/shared/useSubmitShortcut";
-import { useViewNavigation } from "@/hooks/page/useViewNavigation";
-import { hasRunnablePhase } from "@/lib/flow/phases";
-import { outdatedPhases } from "@/lib/flow/status";
-import { isCompleteSeed } from "@/lib/seed/normalize";
-import type { FlowData } from "@/types/flow";
+/** In the order they are used: first who you are, then who you meet. */
+const GENERATORS = [
+  { href: "/him", name: "Femboy", role: "Who you are" },
+  { href: "/her", name: "Futa", role: "Who you meet" },
+] as const;
 
-// Only built when the settings are opened.
-const SettingsModal = dynamic(() => import("@/components/dock/settings/SettingsModal"));
-
-/**
- * The generator: wires the character, the draft, the flow plan and the generation to the two panels.
- *
- * Layout: the panels sit side by side from md up and stack below that. On phones the preview fills the
- * screen minus the room the floating dock takes (6rem: its height plus the gap), so its tabs have
- * a fixed height to scroll within, and the page ends with padding so the dock never covers the last controls.
- * The controls column is `relative`: otherwise the hidden screen-reader texts in it, which are absolutely
- * positioned, escape its scrolling and make the whole page longer.
- */
-export default function Page() {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
-  const { settings, saveSettings, envKeys, storedKeys } = useAppSettings();
-  const { run, generate } = useGeneration(settings);
-  const isGenerating = run.running;
-  useLeaveWarning(isGenerating);
-  const character = useCharacterSeed();
-  const plan = useFlowPlan();
-  const draft = useGeneratorDraft(character);
-  const view = useViewNavigation();
-
-  const { reroll } = character;
-  const { showForRun } = view;
-  const { buildInput } = draft;
-  const nothingToRun = !hasRunnablePhase(plan.blocked);
-  const seedIncomplete = !isCompleteSeed(character.seed);
-
-  // Stable, so a seed change doesn't re-render the dock.
-  const handleReroll = useStableCallback(() => {
-    if (!isGenerating) reroll();
-  });
-
-  const handleGenerate = useStableCallback(async () => {
-    if (isGenerating || (seedIncomplete && !nothingToRun)) return;
-    // With every phase blocked this lands on the flow view, which says why nothing runs.
-    showForRun();
-    if (!nothingToRun) await generate(buildInput(), plan.blocked);
-  });
-  useSubmitShortcut(handleGenerate, !settingsOpen);
-
-  const openSettings = useCallback(() => setSettingsOpen(true), []);
-  const closeSettings = useCallback(() => setSettingsOpen(false), []);
-
-  const flow = useMemo<FlowData>(
-    () => ({
-      ...run,
-      selectionGroups: draft.selectionGroups,
-      semiPrompt: draft.semiPrompt,
-      blocked: plan.blocked,
-      onToggleBlock: plan.toggle,
-      outdated: outdatedPhases(run.source, draft.semiPrompt, draft.output.ratioId),
-    }),
-    [run, draft.selectionGroups, draft.semiPrompt, draft.output.ratioId, plan.blocked, plan.toggle]
-  );
-
+/** The start page: the way into both generators and the dating page. */
+export default function HomePage() {
   return (
-    <main className="flex min-h-dvh flex-col gap-4 bg-background p-4 max-md:pb-22 md:h-dvh md:flex-row xl:gap-6 xl:p-6 2xl:gap-8 2xl:p-8">
-
-      <section
-        aria-label="Preview"
-        className="flex h-[calc(100dvh-6rem)] w-full flex-col md:h-full md:min-h-0 md:w-2/5"
+    <main className="flex min-h-dvh flex-col gap-4 bg-background p-4 md:h-dvh xl:p-6">
+      <h1 className="sr-only">futagen</h1>
+      <nav aria-label="Generators" className="flex flex-1 flex-col gap-4 md:flex-row">
+        {GENERATORS.map(({ href, name, role }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex min-h-48 flex-1 flex-col justify-between rounded-2xl border border-border bg-surface p-6 outline-none transition-colors hover:border-accent/30 hover:bg-accent/5 focus-visible:ring-2 focus-visible:ring-accent/40 xl:p-8"
+          >
+            <span className="flex items-center justify-between text-muted transition-colors group-hover:text-accent">
+              <span className={CAPS_LABEL}>{role}</span>
+              <ArrowUpRight size={18} />
+            </span>
+            <span className="text-6xl font-bold tracking-tighter text-foreground/90 transition-colors group-hover:text-accent lg:text-8xl">{name}</span>
+          </Link>
+        ))}
+      </nav>
+      <Link
+        href="/discover"
+        className={`${CAPS_LABEL} flex items-center justify-center gap-2 rounded-2xl border border-border py-5 text-muted outline-none transition-colors hover:border-accent/30 hover:bg-accent/5 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/40`}
       >
-        <ViewPanel
-          flow={flow}
-          view={view}
-          onUseSeed={character.setSeed}
-        />
-        <Dock
-          onReroll={handleReroll}
-          onOpenSettings={openSettings}
-          onGenerate={handleGenerate}
-          isGenerating={isGenerating}
-          nothingToRun={nothingToRun}
-          seedIncomplete={seedIncomplete}
-          activeTab={view.activeTab}
-          onTabChange={view.selectTab}
-        />
-      </section>
-
-      <section
-        aria-label="Controls"
-        className="w-full md:h-full md:min-h-0 md:relative md:w-3/5 md:overflow-y-auto md:pt-2"
-      >
-        <ErrorBoundary>
-          <ControlsPanel
-            character={character}
-            output={draft.output}
-            disabled={isGenerating}
-          />
-        </ErrorBoundary>
-      </section>
-
-      {settingsOpen && (
-        <ErrorBoundary onClose={closeSettings}>
-          <SettingsModal
-            onClose={closeSettings}
-            settings={settings}
-            storedKeys={storedKeys}
-            onSave={saveSettings}
-            envKeys={envKeys}
-          />
-        </ErrorBoundary>
-      )}
+        <Heart size={14} /> Discover
+      </Link>
     </main>
   );
 }

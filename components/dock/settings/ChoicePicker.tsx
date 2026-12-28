@@ -1,41 +1,52 @@
-import type { Sparkles } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { moveRadio } from "@/components/controls/ChoiceGroup";
-import { AI_PROVIDERS, PROVIDERS, type AiProvider } from "@/lib/settings/providers";
+import type { Choice } from "@/types/choice";
 import { CAPS_LABEL } from "@/utils/labels";
 
-interface ProviderPickerProps {
-  icon: typeof Sparkles;
+interface ChoicePickerProps<Id extends string> {
+  icon: LucideIcon;
   label: string;
-  value: AiProvider;
-  onChange: (value: AiProvider) => void;
+  /** With hints, the buttons get their own row and the chosen one's hint sits beside the label. */
+  options: readonly (Choice<Id> & { hint?: string })[];
+  value: Id;
+  onChange: (value: Id) => void;
 }
 
-/** One provider out of the list; arrows move the choice, like the framing and ratio buttons. */
-export default function ProviderPicker({ icon: Icon, label, value, onChange }: ProviderPickerProps) {
+/** One option out of a few; arrows move the choice, like the framing and ratio buttons. */
+export default function ChoicePicker<Id extends string>({ icon: Icon, label, options, value, onChange }: ChoicePickerProps<Id>) {
+  const hint = options.find((option) => option.id === value)?.hint;
   return (
-    <div className="space-y-2.5 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:space-y-0">
-      <div className={`flex shrink-0 items-center gap-2 whitespace-nowrap pl-1 ${CAPS_LABEL} text-muted`}>
-        <Icon size={12} />
-        {label}
+    <div className={`space-y-2.5 ${hint ? "" : "sm:flex sm:items-center sm:justify-between sm:gap-3 sm:space-y-0"}`}>
+      <div className="flex min-w-0 items-center justify-between gap-3">
+        <div className={`flex shrink-0 items-center gap-2 whitespace-nowrap pl-1 ${CAPS_LABEL} text-muted`}>
+          <Icon size={12} />
+          {label}
+        </div>
+        {hint && <span className="pr-1 text-right text-[10px] text-muted">{hint}</span>}
       </div>
-      <div role="radiogroup" aria-label={label} onKeyDown={moveRadio} className="grid grid-cols-2 gap-2 sm:shrink-0">
-        {AI_PROVIDERS.map((provider) => {
-          const isActive = value === provider;
+      <div
+        role="radiogroup"
+        aria-label={label}
+        onKeyDown={moveRadio}
+        className={`grid gap-2 ${hint ? "grid-cols-3" : "grid-cols-2 sm:shrink-0"}`}
+      >
+        {options.map((option) => {
+          const isActive = value === option.id;
           return (
             <button
-              key={provider}
+              key={option.id}
               type="button"
               role="radio"
               aria-checked={isActive}
               tabIndex={isActive ? 0 : -1}
-              onClick={() => onChange(provider)}
-              className={`rounded-xl border py-2 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 sm:w-24 ${
+              onClick={() => onChange(option.id)}
+              className={`rounded-xl border py-2 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/40 ${hint ? "" : "sm:w-24"} ${
                 isActive
                   ? "border-accent/30 bg-accent/5 text-accent"
                   : "border-border text-muted hover:border-accent/30 hover:bg-accent/5 hover:text-accent"
               }`}
             >
-              {PROVIDERS[provider].name}
+              {option.label}
             </button>
           );
         })}

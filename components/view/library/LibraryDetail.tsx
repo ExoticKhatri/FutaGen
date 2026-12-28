@@ -8,6 +8,7 @@ import Note from "@/components/ui/display/Note";
 import Rows from "@/components/ui/display/Rows";
 import { ICON_BUTTON, TEXT_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
 import { useLibraryRecord } from "@/hooks/library/useLibraryRecord";
+import { DEFAULT_MODE_ID, modeRef } from "@/lib/options/mode";
 import { traitRows } from "@/lib/seed/rows";
 import type { LibraryItem } from "@/types/library";
 import DeleteControls from "./DeleteControls";
@@ -50,7 +51,7 @@ export default function LibraryDetail({ item, onBack, onPrevious, onNext, onDele
     ["Framing", item.framing],
     ["Ratio", item.ratio],
     ...(record
-      ? ([["Prompt by", record.promptProvider], ["Image by", record.imageProvider]] as [string, string][])
+      ? ([["Mode", record.mode?.label ?? modeRef(DEFAULT_MODE_ID).label], ["Prompt by", record.promptProvider], ["Image by", record.imageProvider]] as [string, string][])
       : []),
   ];
 

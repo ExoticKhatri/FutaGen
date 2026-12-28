@@ -51,6 +51,14 @@ const StandardField = memo(function StandardField({ category, index, locked, dis
   );
 });
 
+const ignore = () => undefined;
+
+/** Stands where a trait's dropdown would be while the mode decides that trait. */
+const FixedField = memo(function FixedField({ category, text }: { category: StandardTraitCategory; text: string }) {
+  const options = useMemo(() => [{ value: "", label: text }], [text]);
+  return <Dropdown label={capitalise(category)} value="" options={options} onChange={ignore} disabled />;
+});
+
 interface SpecialFieldProps {
   slot: number;
   index: number | null;
@@ -94,6 +102,8 @@ const SpecialField = memo(function SpecialField({ slot, index, taken, locked, di
 
 interface TraitGridProps {
   traits: ResolvedTraits;
+  /** What the mode does instead of the picked pose; the pose can't be changed then. */
+  fixedPose?: string;
   onTraitChange: (category: StandardTraitCategory, index: number) => void;
   onSpecialChange: (slot: number, index: number | null) => void;
   disabled?: boolean;
@@ -107,6 +117,7 @@ interface TraitGridProps {
 /** The list traits: one dropdown per category, plus the special slots. */
 export default memo(function TraitGrid({
   traits,
+  fixedPose,
   onTraitChange,
   onSpecialChange,
   disabled = false,
@@ -118,17 +129,21 @@ export default memo(function TraitGrid({
   return (
     <Section icon={<Sliders size={12} />} title="Traits" dimmed={disabled} className="@container">
       <div className="grid grid-cols-2 gap-4 @xl:grid-cols-4">
-        {ENABLED_TRAITS.map((category) => (
-          <StandardField
-            key={category}
-            category={category}
-            index={traits.standard[category]}
-            locked={lockedCats.has(category)}
-            disabled={disabled}
-            onChange={onTraitChange}
-            onToggleLock={onToggleCatLock}
-          />
-        ))}
+        {ENABLED_TRAITS.map((category) =>
+          category === "pose" && fixedPose ? (
+            <FixedField key={category} category={category} text={fixedPose} />
+          ) : (
+            <StandardField
+              key={category}
+              category={category}
+              index={traits.standard[category]}
+              locked={lockedCats.has(category)}
+              disabled={disabled}
+              onChange={onTraitChange}
+              onToggleLock={onToggleCatLock}
+            />
+          )
+        )}
 
         {Array.from({ length: SPECIAL_SLOTS }, (_, slot) => (
           <SpecialField

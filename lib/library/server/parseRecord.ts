@@ -14,8 +14,9 @@ const isRow = (row: unknown): boolean => Array.isArray(row) && row.length === 2 
  */
 export function parseRecord(input: unknown, id: string): GenerationRecord | null {
   if (!isObject(input) || input.id !== id) return null;
-  const { prompt, semiPrompt, promptProvider, imageProvider, traits, body } = input;
+  const { mode, prompt, semiPrompt, promptProvider, imageProvider, traits, body } = input;
   if (![prompt, semiPrompt, promptProvider, imageProvider].every(isText)) return null;
+  if (mode !== undefined && !(isObject(mode) && isText(mode.label))) return null;
   if (!isObject(traits) || !Object.values(traits).every(isTraitValue)) return null;
   if (!isObject(body) || !Array.isArray(body.summary) || !body.summary.every(isRow)) return null;
   return input as unknown as GenerationRecord;
