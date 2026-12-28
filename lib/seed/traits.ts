@@ -4,6 +4,7 @@
  */
 
 import { STANDARD_TRAIT_CATEGORIES, type StandardTraitCategory, type TraitLibrary, type TraitTitles } from "@/types/traits";
+import { describeSeedSkin } from "@/lib/skin/character";
 import { GENERATOR_CONFIG } from "./config";
 import {
   EMPTY_SPECIAL,
@@ -63,6 +64,7 @@ export function resolveTraits(seed: string, library: TraitLibrary, characterInde
     titles[cat] = variants[index].title;
   }
 
+  titles.skin = describeSeedSkin(seed, characterIndex);
   const special = resolveSpecials(seed, library, characterIndex);
   titles.special = special.flatMap((index) => (index === null ? [] : [library.special![index].title]));
   return { standard, special, titles };

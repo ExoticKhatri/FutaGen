@@ -3,6 +3,7 @@
 import { memo } from "react";
 import type { CharacterSeed } from "@/hooks/page/useCharacterSeed";
 import type { OutputSettings } from "@/hooks/page/useGeneratorDraft";
+import SkinModifier from "./SkinModifier";
 import { SEED_LENGTH } from "@/lib/seed/config";
 import ArtStyleSelector from "./ArtStyleSelector";
 import BodyModifier from "./BodyModifier";
@@ -18,7 +19,7 @@ interface ControlsPanelProps {
 }
 
 /**
- * Everything the user picks: seed, framing, ratio, art style, body and traits.
+ * Everything the user picks: seed, framing, ratio, art style, body, skin and traits.
  * The memo skips renders for generation progress; a seed change does re-render it.
  */
 export default memo(function ControlsPanel({ character, output, disabled }: ControlsPanelProps) {
@@ -49,6 +50,8 @@ export default memo(function ControlsPanel({ character, output, disabled }: Cont
         onToggleLock={character.toggleBodyLock}
         disabled={disabled}
       />
+
+      <SkinModifier editor={character.skin} disabled={disabled} />
 
       <TraitGrid
         traits={character.traits}

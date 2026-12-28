@@ -26,6 +26,7 @@ export const ART_STYLE_STORAGE_KEY = "futagen:art_style";
 
 /** The phases switched off in the Flow tab. */
 export const BLOCKED_PHASES_STORAGE_KEY = "futagen:blocked_phases";
-/** The current character and what reroll keeps of it; both per browser tab. */
+/** The current character and what reroll keeps of it; all per browser tab. */
 export const SEED_STORAGE_KEY = "futagen:seed";
 export const LOCKS_STORAGE_KEY = "futagen:locks";
+export const SKIN_LOCKS_STORAGE_KEY = "futagen:skin_locks";

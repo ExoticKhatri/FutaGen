@@ -17,14 +17,15 @@ Once a feature or fix is in, do a pass specifically checking it against the thre
 ## Project structure
 
 - `app/` — routes only (`page.tsx`, `layout.tsx`, `error.tsx`, `global-error.tsx`, `globals.css`, and `api/library/` for reading and deleting saved images)
-- `components/controls/` — right panel: seed editor, framing, ratio, art style, body, traits
+- `components/controls/` — right panel: seed editor, framing, ratio, art style, body, skin, traits
 - `components/view/` — left panel: `flow/` (the run, phase by phase) and `library/` (saved images) tabs
 - `components/dock/` — bottom bar: reroll, tabs, generate, settings (`settings/`)
 - `components/ui/` — shared pieces: `layout/`, `inputs/`, `display/`
 - `components/error/` — error boundary and the full-page error screen
 - `lib/options/` — the three selectors beside the seed (framing, art style, aspect ratio) and what a selection resolves to
-- `lib/seed/` — seed engine (encode/decode, trait resolution). Seed = 1 version char + 31 chars per character: an 8-char body block first, then the list traits. Layout lives only in `config.ts`.
+- `lib/seed/` — seed engine (encode/decode, trait resolution). Seed = 1 version char + 40 chars per character: an 8-char body block, the list traits, then the 9-char skin block. Layout lives only in `config.ts`.
 - `lib/body/` — body system: `model` (ranges, grids, derived metrics), `seed` (8-char block codec), `roll` (bell-curve reroll with per-control locks), `prompt` (words + numbers + scales)
+- `lib/skin/` — skin system: `options` (bands, materials, features; each option's `from` is the lowest uncanny score it needs), `model` (a stranger pick raises the score, a lower score holds options back), `colour`, `seed` (9-char block codec), `roll`, `prompt`. One special feature at most
 - `lib/prompt/` — the semi prompt: `build` fills the template, `rules` holds the fixed rules every stage shares
 - `lib/flow/` — the run itself (`run`), its phases and their status, the selection summary and the output images
 - `lib/library/` — browser side of the saved images: paging, masonry, remembered PIN

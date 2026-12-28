@@ -61,6 +61,11 @@ These came out of an audit as a side effect (new shared modules, or a file edite
 |---|---|---|
 | `lib/body/body.test.ts`, `vitest.config.mts` | first tests (seed round-trip, cell lookup, roll locks, metrics); `bun run test` | add tests for the other pure `lib/` modules (T1) |
 
+## New features, not audited yet
+
+- [ ] The skin modifier (2026-12-28): `lib/skin/`, `hooks/page/useSkin.ts`, `components/controls/{SkinModifier,SkinFeature,ColourBackdrop}.tsx`, and the new options of `SliderSelector` (`colours`) and `GraphSelector` (`backdrop`, `dotColour`). Not yet tried with a real generated image.
+- [ ] The old skin list (`data/demonlady/skin.ts`) and its 2 seed characters are switched off but still there. Removing them changes the seed length again.
+
 ## Not audited yet
 
 Nothing: every folder is audited. What is left is the open items below. `data/` is only the trait lists: no audit needed.
@@ -121,7 +126,7 @@ Nothing: every folder is audited. What is left is the open items below. `data/` 
 - [ ] No security headers or CSP (S3); no landmarks/h1 (A8, the h1 was removed on purpose).
 
 ## Cross-cutting
-- [ ] Tests: vitest runs 36 files, 144 tests (`bun run test`) (T1). No component tests.
+- [ ] Tests: vitest runs 37 files, 158 tests (`bun run test`) (T1). No component tests.
 - [ ] No CI (T2), no end-to-end tests (T3), dependency and repo hygiene (S8).
 - [ ] "Encrypted" API keys are obfuscation (S4): decide whether to be honest in the UI or harden.
 - [ ] Remove `docs/product-analysis.md` references to deleted files (`generate_image_*.ts`) or regenerate the doc once the audit is finished.

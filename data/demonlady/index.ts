@@ -1,4 +1,5 @@
 import { TraitCategory, TraitVariant } from "@/types/traits";
+import { notCoveredBySkin } from "@/lib/skin/covered";
 import { buildVariants } from "@/lib/seed/variants";
 import { HAIR_TITLES } from "./hair";
 import { HORNS_TITLES } from "./horns";
@@ -18,5 +19,5 @@ export const TRAIT_LIBRARY: Partial<Record<TraitCategory, TraitVariant[]>> = {
   outfit: buildVariants(OUTFIT_TITLES),
   pose: buildVariants(POSE_TITLES),
   skin: buildVariants(SKIN_TITLES),
-  special: buildVariants(SPECIAL_TITLES),
+  special: buildVariants(SPECIAL_TITLES.filter(notCoveredBySkin)),
 };

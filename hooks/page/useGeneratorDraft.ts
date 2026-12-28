@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { buildSkinSection } from "@/lib/skin/prompt";
 import { DEFAULT_ART_STYLE_ID, isArtStyleId, type ArtStyleId } from "@/lib/options/artStyles";
 import { DEFAULT_FRAMING_ID, isFramingId, type FramingId } from "@/lib/options/framing";
 import { DEFAULT_ASPECT_RATIO_ID, isAspectRatioId, type AspectRatioId } from "@/lib/options/aspectRatio";
@@ -27,6 +28,7 @@ export interface OutputSettings {
 export function useGeneratorDraft(character: CharacterSeed) {
   const { seed, body } = character;
   const traitTitles = character.traits.titles;
+  const skin = character.skin.skin;
   const [framingId, setFramingId] = usePersistedChoice(FRAMING_STORAGE_KEY, DEFAULT_FRAMING_ID, isFramingId);
   const [ratioId, setRatioId] = usePersistedChoice(RATIO_STORAGE_KEY, DEFAULT_ASPECT_RATIO_ID, isAspectRatioId);
   const [artStyleId, setArtStyleId] = usePersistedChoice(ART_STYLE_STORAGE_KEY, DEFAULT_ART_STYLE_ID, isArtStyleId);
@@ -42,8 +44,8 @@ export function useGeneratorDraft(character: CharacterSeed) {
   );
   const requirements = useMemo(() => requirementsFrom(selection), [selection]);
   const semiPrompt = useMemo(
-    () => buildImagePrompt({ ...requirements, traitTitles, body }),
-    [requirements, traitTitles, body]
+    () => buildImagePrompt({ ...requirements, traitTitles, body, skinSection: buildSkinSection(skin) }),
+    [requirements, traitTitles, body, skin]
   );
   const selectionGroups = useMemo(
     () => buildSelectionGroups({ seed, selection, traitTitles, body }),

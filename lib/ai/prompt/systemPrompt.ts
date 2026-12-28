@@ -1,4 +1,5 @@
 import "server-only";
+import { SKIN_ENHANCER_RULE } from "@/lib/skin/prompt";
 import { BACKGROUND_RULE, CLOTHING_COVERAGE_PERCENT, CLOTHING_RULE } from "@/lib/prompt/rules";
 
 /**
@@ -21,6 +22,7 @@ Always follow these fixed rules, even if the input prompt is vague or incomplete
 - The input has a BODY section: a plain-words description, then exact numeric values, each with the scale it sits on. Read the words and the numbers together, and use each scale to judge where a value falls between its two ends (for example a waist-to-hip ratio near the cinched end of its scale means a very narrow waist). Never contradict the body section.
 - Turn the body section into concrete visual language an image model can draw: proportions, silhouette, limb and torso build, muscle definition or softness, how bust and glutes sit against her frame, and her height shown through leg length, head-to-body proportion and posture. The final prompt must keep ALL of the body's exact numeric values — height, heaviness (BMI), muscle : fat, shoulder-to-hip ratio, waist-to-hip ratio, bust and glutes — none left out, each stated with its scale (for example "a waist-to-hip ratio of 0.68 on a scale from 0.62, extremely narrow, to 1.05, as wide as the hips"), in a dedicated body paragraph written next to your visual description of it. Word them as proportion guides so the image model uses them to shape her body and never draws them as text.
 - Heaviness is given as a height-neutral BMI, so a very tall or very short body keeps the same proportions as a normal-height one, only scaled. Keep her clearly adult at every height and build.
+- ${SKIN_ENHANCER_RULE}
 - When the framing is tighter than full body, describe the parts that are in frame in full detail and keep them consistent with the rest of her body, which is out of frame.
 - Describe the character's physical traits, pose, and mood vividly and specifically, staying faithful to every trait listed in the input.
 - Do not invent traits that were not given and are not implied by the input; only enrich and clarify what's already there.

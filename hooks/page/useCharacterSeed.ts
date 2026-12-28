@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TRAIT_LIBRARY } from "@/data/demonlady";
+import { useSkin } from "./useSkin";
 import { deriveMetrics, type BodyControl, type BodyValues } from "@/lib/body/model";
 import { CHARACTER_INDEX, SEED_LENGTH } from "@/lib/seed/config";
 import { normalizeSeed } from "@/lib/seed/normalize";
@@ -13,7 +14,7 @@ import { useStableCallback } from "@/hooks/shared/useStableCallback";
 import { useToggleSet } from "@/hooks/shared/useToggleSet";
 
 /**
- * The character: its seed, the body and traits decoded from that seed, and the locks that reroll
+ * The character: its seed, the body, skin and traits decoded from that seed, and the locks that reroll
  * respects. Everything but the locks is derived from the seed. Seed and locks are kept for this
  * browser tab, so a reload or a crash doesn't lose the character.
  */
@@ -36,6 +37,8 @@ export function useCharacterSeed() {
   const bodyMetrics = useMemo(() => deriveMetrics(body), [body]);
   const traits = useMemo(() => resolveTraits(seed, TRAIT_LIBRARY, CHARACTER_INDEX), [seed]);
 
+  const skin = useSkin(seed, updateSeed);
+
   const changeBody = useCallback(
     (patch: Partial<BodyValues>) =>
       updateSeed((prev) => writeBody(prev, CHARACTER_INDEX, { ...readBody(prev, CHARACTER_INDEX), ...patch })),
@@ -57,7 +60,7 @@ export function useCharacterSeed() {
   /** A new random seed that keeps whatever is locked. */
   const reroll = useStableCallback(() => {
     const next = buildRerollSeed(seed, { cats: lockedCats, specialSlots: lockedSpecialSlots, body: lockedBody });
-    setSeed(next);
+    setSeed(skin.rollInto(next));
   });
 
   /** The character this tab had before a reload, with its locks, or a new one. */
@@ -94,6 +97,7 @@ export function useCharacterSeed() {
       body,
       bodyMetrics,
       traits,
+      skin,
       changeTrait,
       changeSpecial,
       changeBody,
@@ -106,7 +110,7 @@ export function useCharacterSeed() {
       toggleBodyLock,
     }),
     [
-      seed, setSeed, body, bodyMetrics, traits, changeTrait, changeSpecial, changeBody, reroll,
+      seed, setSeed, body, bodyMetrics, traits, skin, changeTrait, changeSpecial, changeBody, reroll,
       lockedCats, toggleCatLock, lockedSpecialSlots, toggleSpecialLock, lockedBody, toggleBodyLock,
     ]
   );

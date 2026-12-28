@@ -18,6 +18,8 @@ interface BuildImagePromptParams {
   framingId: FramingId;
   traitTitles: TraitTitles;
   body: BodyValues;
+  /** The SKIN section, from lib/skin. */
+  skinSection: string;
 }
 
 /** Fills the fixed semi-generated prompt template with the current manual selections. */
@@ -28,8 +30,8 @@ export function buildImagePrompt({
   framingId,
   traitTitles,
   body,
+  skinSection,
 }: BuildImagePromptParams): string {
-  const skin = traitValue(traitTitles, "skin", "[skin colour]");
   const hair = traitValue(traitTitles, "hair", "[hair]");
   const horns = traitValue(traitTitles, "horns", "[horns]");
   const outfit = traitValue(traitTitles, "outfit", "[clothing]");
@@ -43,13 +45,15 @@ export function buildImagePrompt({
 
 ART STYLE: ${artStyle}. Draw everything strictly in this style.
 
-Her skin colour should be ${skin} and her hair should be ${hair}. Her horns should be ${horns} and she should be wearing ${outfit}.
+Her hair should be ${hair}. Her horns should be ${horns} and she should be wearing ${outfit}.
 
 CLOTHING: ${CLOTHING_RULE}
 
 She should be ${pose}.${special ? ` She also has ${special}.` : ""}
 
 ${buildBodySection(body)}
+
+${skinSection}
 
 BACKGROUND: ${BACKGROUND_RULE}
 

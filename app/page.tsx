@@ -29,6 +29,8 @@ const SettingsModal = dynamic(() => import("@/components/dock/settings/SettingsM
  * Layout: the panels sit side by side from md up and stack below that. On phones the preview fills the
  * screen minus the room the floating dock takes (6rem: its height plus the gap), so its tabs have
  * a fixed height to scroll within, and the page ends with padding so the dock never covers the last controls.
+ * The controls column is `relative`: otherwise the hidden screen-reader texts in it, which are absolutely
+ * positioned, escape its scrolling and make the whole page longer.
  */
 export default function Page() {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -102,7 +104,7 @@ export default function Page() {
 
       <section
         aria-label="Controls"
-        className="w-full md:h-full md:min-h-0 md:w-3/5 md:overflow-y-auto md:pt-2"
+        className="w-full md:h-full md:min-h-0 md:relative md:w-3/5 md:overflow-y-auto md:pt-2"
       >
         <ErrorBoundary>
           <ControlsPanel
