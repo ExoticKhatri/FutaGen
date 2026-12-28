@@ -1,4 +1,6 @@
 import type { BodyValues } from "@/lib/body/model";
+import type { ArtStyleId } from "@/lib/options/artStyles";
+import type { FramingId } from "@/lib/options/framing";
 import type { Choice } from "@/types/choice";
 import type { LabelledRow } from "@/types/row";
 import type { AiProvider } from "@/lib/settings/providers";
@@ -30,8 +32,14 @@ export interface GenerationMeta {
   imageProvider: AiProvider;
 }
 
-/** The part the browser describes. The server adds the rest itself, from what it really used. */
-export type GenerationDetails = Omit<GenerationMeta, "ratio" | "prompt" | "promptEnhanced" | "imageProvider">;
+/** The part only the browser knows. The server works out the rest from the seed and from what it really used. */
+export interface GenerationDetails {
+  seed: string;
+  framingId: FramingId;
+  artStyleId: ArtStyleId;
+  semiPrompt: string;
+  promptProvider: AiProvider;
+}
 
 export interface StoredImageInfo {
   publicId: string;

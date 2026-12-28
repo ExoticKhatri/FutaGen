@@ -12,12 +12,13 @@ import {
   type BodyMetrics,
   type BodyValues,
 } from "./model";
+import type { LabelledRow } from "@/types/row";
 
 const cm = (inches: number) => Math.round(inches * 2.54);
 const heightWithCm = (inches: number) => `${feetInches(inches)} (${cm(inches)} cm)`;
 
 /** The body in plain words. States "adult" outright so short heights and small busts never read as childlike. */
-export function buildBodySentence(b: BodyValues, m: BodyMetrics = deriveMetrics(b)): string {
+function buildBodySentence(b: BodyValues, m: BodyMetrics = deriveMetrics(b)): string {
   return [
     `She is ${m.heightBand.prompt}.`,
     `Her build is ${m.build.prompt}.`,
@@ -92,7 +93,7 @@ export function buildBodySection(b: BodyValues, m: BodyMetrics = deriveMetrics(b
 }
 
 /** Label / value rows for showing the body in the UI, with the same numbers the prompt carries. */
-export function describeBody(b: BodyValues, m: BodyMetrics = deriveMetrics(b)): readonly (readonly [string, string])[] {
+export function describeBody(b: BodyValues, m: BodyMetrics = deriveMetrics(b)): readonly LabelledRow[] {
   return [
     ["Height", `${heightWithCm(b.heightIn)} · ${m.heightBand.label}`],
     ["Build", `${m.build.label} · BMI ${m.bmiAtReference.toFixed(1)} @ ${feetInches(REFERENCE_HEIGHT_IN)} · ${m.musclePct}% muscle`],

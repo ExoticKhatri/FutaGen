@@ -1,3 +1,5 @@
+import { isObject } from "@/utils/guards";
+
 /** What a service reports when a request never got a usable answer (offline, server down, cut off). */
 export const UNREACHABLE_MESSAGE = "Couldn't reach the server.";
 
@@ -19,8 +21,7 @@ interface Reply {
 
 /** A host's own error page or JSON must not be mistaken for an answer from our routes. */
 function isReply(value: unknown): value is Reply {
-  if (typeof value !== "object" || value === null || !("error" in value)) return false;
-  return value.error === null || typeof value.error === "string";
+  return isObject(value) && (value.error === null || typeof value.error === "string");
 }
 
 /**

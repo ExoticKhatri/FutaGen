@@ -15,9 +15,6 @@ export interface TraitVariant {
   title: string;
 }
 
-/** One character's raw 2-character code per category, as cut out of the seed. */
-export type MappedTraits = Record<StandardTraitCategory, string> & { special: string[] };
-
 /** The picked titles per category. */
 export type TraitTitles = Partial<Record<TraitCategory, string | string[]>>;
 

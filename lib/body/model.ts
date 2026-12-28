@@ -11,7 +11,7 @@
  * controls show is always what the seed reproduces.
  */
 
-import { lerp } from "./math";
+import { gridCellAt, lerp } from "@/utils/math";
 
 /** Every continuous axis has 36 positions (0–35) = exactly one base36 seed char. */
 export const AXIS_MAX = 35;
@@ -34,7 +34,6 @@ export const SHOULDER_HIP = { broadShoulders: 1.15, wideHips: 0.85 } as const;
 export const WAIST_HIP = { full: 1.05, cinched: 0.62 } as const;
 
 const INCH_TO_M = 0.0254;
-const KG_TO_LB = 2.20462;
 
 /** 5'6" — the height "BMI @ 5'6"" is quoted at. */
 export const REFERENCE_HEIGHT_IN = 66;
@@ -50,14 +49,14 @@ export interface Named {
   prompt: string;
 }
 
-export interface HeightBand extends Named {
+interface HeightBand extends Named {
   /** Inclusive upper bound, in inches. */
   upTo: number;
 }
 
 // "Adult" is always said explicitly — short heights and small busts must
 // never read as childlike to the image model.
-export const HEIGHT_BANDS: readonly HeightBand[] = [
+const HEIGHT_BANDS: readonly HeightBand[] = [
   { upTo: 59, label: "Petite", prompt: "a petite adult woman with a short, compact stature" },
   { upTo: 63, label: "Short", prompt: "a fairly short adult woman" },
   { upTo: 68, label: "Average", prompt: "an adult woman of average height" },
@@ -156,7 +155,8 @@ export interface BodyValues {
 }
 
 /** One lock per control. Build locks mass + muscle together, silhouette locks balance + waist. */
-export type BodyControl = "height" | "build" | "silhouette" | "bust" | "glutes";
+export const BODY_CONTROLS = ["height", "build", "silhouette", "bust", "glutes"] as const;
+export type BodyControl = (typeof BODY_CONTROLS)[number];
 
 /** Starting body: an average-height, fit hourglass. */
 export const DEFAULT_BODY: BodyValues = { heightIn: 66, mass: 14, muscle: 18, balance: 18, waist: 30, bust: 3, glutes: 2 };
@@ -169,7 +169,7 @@ export const DEFAULT_BODY: BodyValues = { heightIn: 66, mass: 14, muscle: 18, ba
  */
 export const TYPICAL = { heightIn: 66, mass: 14, muscle: 18, balance: 18, waist: 22, bust: 3, glutes: 2.5 } as const;
 
-export interface GridCell extends Named {
+interface GridCell extends Named {
   row: number;
   col: number;
 }
@@ -178,16 +178,11 @@ export interface GridCell extends Named {
 export function cellAt(grid: readonly (readonly Named[])[], x: number, y: number): GridCell {
   const rows = grid.length;
   const cols = grid[0].length;
-  const col = Math.min(cols - 1, Math.floor((x / AXIS_MAX) * cols));
-  const row = Math.min(rows - 1, Math.floor((1 - y / AXIS_MAX) * rows));
+  const { row, col } = gridCellAt(rows, cols, x, y, AXIS_MAX);
   return { ...grid[row][col], row, col };
 }
 
 export interface BodyMetrics {
-  heightCm: number;
-  ponderal: number;
-  kg: number;
-  lb: number;
   /**
    * The BMI this build would have at 5'6". Real BMI stops describing how a
    * body looks at very short or very tall heights (a proportionally scaled
@@ -204,19 +199,13 @@ export interface BodyMetrics {
 }
 
 export function deriveMetrics(b: BodyValues): BodyMetrics {
-  const heightM = b.heightIn * INCH_TO_M;
   const ponderal = PONDERAL.min * (PONDERAL.max / PONDERAL.min) ** (b.mass / AXIS_MAX);
-  const kg = ponderal * heightM ** 3;
   return {
-    heightCm: Math.round(heightM * 100),
-    ponderal,
-    kg,
-    lb: Math.round(kg * KG_TO_LB),
     bmiAtReference: bmiAtReferenceHeight(ponderal),
     musclePct: Math.round((b.muscle / AXIS_MAX) * 100),
     shoulderHip: lerp(SHOULDER_HIP.broadShoulders, SHOULDER_HIP.wideHips, b.balance / AXIS_MAX),
     waistHip: lerp(WAIST_HIP.full, WAIST_HIP.cinched, b.waist / AXIS_MAX),
-    heightBand: HEIGHT_BANDS.find((band) => b.heightIn <= band.upTo) ?? HEIGHT_BANDS[2],
+    heightBand: HEIGHT_BANDS.find((band) => b.heightIn <= band.upTo) ?? HEIGHT_BANDS[HEIGHT_BANDS.length - 1],
     build: cellAt(BUILD_GRID, b.mass, b.muscle),
     silhouette: cellAt(SILHOUETTE_GRID, b.balance, b.waist),
   };

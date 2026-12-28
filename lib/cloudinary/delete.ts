@@ -1,5 +1,6 @@
-import type { CloudinaryConfig } from "./config";
-import { API_TIMEOUT_MS, IMAGE_FOLDER, RECORD_FOLDER } from "./config";
+import "server-only";
+import { type CloudinaryConfig, API_TIMEOUT_MS, IMAGE_FOLDER, RECORD_FOLDER } from "./config";
+import { storageHttpError } from "./errors";
 import { basicAuthHeader } from "./signing";
 
 type DeleteOutcome = "deleted" | "not_found" | string;
@@ -20,7 +21,7 @@ async function deleteAsset(
     { method: "DELETE", headers: { Authorization: basicAuthHeader(config) }, signal: AbortSignal.timeout(API_TIMEOUT_MS) }
   );
   const body = (await response.json().catch(() => ({}))) as DeleteResponse;
-  if (!response.ok) throw new Error(body.error?.message ?? `Cloudinary delete failed (${response.status})`);
+  if (!response.ok) throw storageHttpError(response.status, body.error?.message);
   return body.deleted?.[publicId] ?? "not_found";
 }
 

@@ -1,4 +1,4 @@
-import { clamp } from "./math";
+import { clamp } from "@/utils/math";
 import { AXIS_MAX, BUST, GLUTES, HEIGHT_IN, TYPICAL, type BodyControl, type BodyValues } from "./model";
 
 type Random = () => number;

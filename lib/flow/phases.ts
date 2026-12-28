@@ -6,7 +6,7 @@
 
 export type PhaseId = "traits" | "semi" | "enhance" | "image";
 
-export interface PhaseDef {
+interface PhaseDef {
   id: PhaseId;
   label: string;
   /** False for phases that are live derived state (always on). */
@@ -40,13 +40,16 @@ export interface PhaseRun {
   error: string | null;
 }
 
-export const IDLE_RUN: PhaseRun = { status: "idle", error: null };
+const IDLE_RUN: PhaseRun = { status: "idle", error: null };
 
 export type RunnablePhaseId = "enhance" | "image";
 
 export type PhaseRuns = Record<RunnablePhaseId, PhaseRun>;
 
 export const IDLE_RUNS: PhaseRuns = { enhance: IDLE_RUN, image: IDLE_RUN };
+
+/** Whether a phase does work when Generate is pressed, rather than being live derived state. */
+export const isRunnable = (id: PhaseId): id is RunnablePhaseId => id in IDLE_RUNS;
 
 const BLOCKABLE_IDS = new Set<PhaseId>(PHASES.filter((p) => p.blockable).map((p) => p.id));
 

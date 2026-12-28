@@ -29,3 +29,8 @@ export function distribute<T extends Sized>(items: readonly T[], columns: number
   }
   return result;
 }
+
+/** Panel width from which three columns still leave readable tiles. */
+const THREE_COLUMN_WIDTH_PX = 420;
+
+export const columnsFor = (panelWidth: number): number => (panelWidth >= THREE_COLUMN_WIDTH_PX ? 3 : 2);

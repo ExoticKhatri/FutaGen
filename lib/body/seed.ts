@@ -17,7 +17,7 @@
 
 import { AXIS_MAX, BUST, GLUTES, HEIGHT_IN, type BodyValues } from "./model";
 
-export interface BodyField {
+interface BodyField {
   key: keyof BodyValues;
   length: number;
   /** How many distinct values the field holds */
@@ -26,7 +26,7 @@ export interface BodyField {
   base: number;
 }
 
-export const BODY_FIELDS: readonly BodyField[] = [
+const BODY_FIELDS: readonly BodyField[] = [
   { key: "heightIn", length: 2, size: HEIGHT_IN.max - HEIGHT_IN.min + 1, base: HEIGHT_IN.min },
   { key: "mass", length: 1, size: AXIS_MAX + 1, base: 0 },
   { key: "muscle", length: 1, size: AXIS_MAX + 1, base: 0 },

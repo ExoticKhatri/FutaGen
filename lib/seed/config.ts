@@ -2,14 +2,7 @@
  * Global Configuration for Seed Engine
  */
 
-import { ART_STYLES } from '../artStyles';
 import { BODY_BLOCK_LENGTH } from '../body/seed';
-
-export const FEATURE_FLAGS = {
-  // When true: includes per-trait descriptions (from data/demonlady/) in the prompt.
-  // When false: passes trait titles directly — faster and works with empty descriptions.
-  USE_TRAIT_DESCRIPTIONS: false,
-};
 
 // The body is not a list trait: it is a block of sliders (see lib/body/seed.ts)
 // that sits at the front of every character's unit. Every other slot is
@@ -28,8 +21,6 @@ export const GENERATOR_CONFIG = {
     // body block + 8 standard traits x 2 + 1 special_count + 3 special slots x 2.
     // Total seed length = VERSION_LENGTH + UNIT_LENGTH * characterCount.
     UNIT_LENGTH: BODY_END + 23,
-    MIN_CHARACTERS: 1,
-    MAX_CHARACTERS: 4,
     // The body block (height + build + silhouette + bust + glutes).
     BODY: { offset: 0, length: BODY_BLOCK_LENGTH },
     // Defines where each trait starts *within a single character's block*
@@ -59,8 +50,13 @@ export const GENERATOR_CONFIG = {
       ]
     },
   },
-
-  // Defined in lib/artStyles.ts and re-exported here so the rest of the
-  // app still reads styles off GENERATOR_CONFIG.ART_STYLES as before.
-  ART_STYLES,
 };
+
+/** How many characters the seed encodes (one for now). */
+export const CHARACTER_COUNT = 1;
+
+/** The full length of a seed in this app. */
+export const SEED_LENGTH = GENERATOR_CONFIG.SEED.VERSION_LENGTH + GENERATOR_CONFIG.SEED.UNIT_LENGTH * CHARACTER_COUNT;
+
+/** Only the first character is edited for now; locks and the body panel apply to its block. */
+export const CHARACTER_INDEX = 0;

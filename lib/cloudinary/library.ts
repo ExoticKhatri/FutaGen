@@ -1,10 +1,13 @@
+import "server-only";
+import { parseRecord } from "@/lib/library/server/parseRecord";
 import type { GenerationRecord, LibraryItem } from "@/types/library";
-import type { CloudinaryConfig } from "./config";
-import { API_TIMEOUT_MS, LIBRARY_TAG, RECORD_FOLDER } from "./config";
+import { type CloudinaryConfig, API_TIMEOUT_MS, LIBRARY_TAG, RECORD_FOLDER } from "./config";
+import { StorageError, storageHttpError } from "./errors";
 import { basicAuthHeader } from "./signing";
 
-export const LIBRARY_PAGE_SIZE = 24;
+const LIBRARY_PAGE_SIZE = 24;
 const THUMB_TRANSFORM = "c_limit,w_480,f_auto,q_auto";
+const PREVIEW_TRANSFORM = "c_limit,w_1200,h_1200,f_auto,q_auto";
 /** A record is a few KB of text — anything far beyond that isn't ours. */
 const MAX_RECORD_BYTES = 512 * 1024;
 
@@ -31,18 +34,24 @@ function contextOf(resource: SearchResource): Record<string, string> {
   return custom ?? (context as Record<string, string>);
 }
 
-function toItem(resource: SearchResource): LibraryItem {
+/** A delivery URL with a transformation applied to it. */
+const transformed = (url: string, transform: string) => url.replace("/upload/", `/upload/${transform}/`);
+
+export function toItem(resource: SearchResource): LibraryItem {
   const context = contextOf(resource);
   return {
     id: context.id ?? resource.public_id.split("/").pop() ?? resource.public_id,
     createdAt: context.created ?? resource.created_at,
     url: resource.secure_url,
-    thumbUrl: resource.secure_url.replace("/upload/", `/upload/${THUMB_TRANSFORM}/`),
+    thumbUrl: transformed(resource.secure_url, THUMB_TRANSFORM),
+    previewUrl: transformed(resource.secure_url, PREVIEW_TRANSFORM),
+    downloadUrl: transformed(resource.secure_url, "fl_attachment"),
     width: resource.width,
     height: resource.height,
     seed: context.seed ?? "",
     artStyle: context.style ?? "",
-    framing: context.framing ?? "",
+    // The first images were saved when framing was still called composition.
+    framing: context.framing ?? context.comp ?? "",
     ratio: context.ratio ?? "",
   };
 }
@@ -66,18 +75,35 @@ export async function searchLibrary(
     cache: "no-store",
   });
   const body = (await response.json().catch(() => ({}))) as SearchResponse;
-  if (!response.ok) throw new Error(body.error?.message ?? `Cloudinary search failed (${response.status})`);
+  // The rest of the request is always the same, so a refused one with a cursor means the cursor is no longer valid.
+  if (response.status === 400 && cursor) {
+    throw new StorageError("The list is out of date.", body.error?.message, "expired_cursor");
+  }
+  if (!response.ok) throw storageHttpError(response.status, body.error?.message);
   return { items: (body.resources ?? []).map(toItem), nextCursor: body.next_cursor ?? null };
+}
+
+const DAMAGED_RECORD = "The saved details of this image can't be read.";
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 /** Reads one record's JSON from the CDN. `id` must already be validated as a UUID. */
 export async function fetchRecord(config: CloudinaryConfig, id: string): Promise<GenerationRecord> {
   const url = `https://res.cloudinary.com/${config.cloudName}/raw/upload/${RECORD_FOLDER}/${id}.json`;
   const response = await fetch(url, { signal: AbortSignal.timeout(API_TIMEOUT_MS), cache: "no-store" });
-  if (!response.ok) throw new Error(`Record not found (${response.status}).`);
+  if (response.status === 404) {
+    throw new StorageError("No details were saved for this image.", `No record for ${id}`, "missing");
+  }
+  if (!response.ok) throw storageHttpError(response.status, "record");
   const text = await response.text();
-  if (text.length > MAX_RECORD_BYTES) throw new Error("Record is unexpectedly large.");
-  const record = JSON.parse(text) as Partial<GenerationRecord>;
-  if (record.id !== id || typeof record.prompt !== "string") throw new Error("Record is malformed.");
-  return record as GenerationRecord;
+  if (text.length > MAX_RECORD_BYTES) throw new StorageError(DAMAGED_RECORD, "Record is unexpectedly large.");
+  const record = parseRecord(parseJson(text), id);
+  if (!record) throw new StorageError(DAMAGED_RECORD, "Record is malformed.");
+  return record;
 }

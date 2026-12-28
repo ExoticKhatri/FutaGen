@@ -50,6 +50,7 @@ Things we decided to leave for later while auditing the app file by file. This f
 | `actions/` (`prompt`, `images`, `settings`), `services/aiService.ts` | one prompt action for both providers; short error messages with details kept in the server log; the library is read by plain GET requests so it never waits for a generation; the saved prompt, ratio and provider are the ones really used; the services never reject. Decided: the actions stay open, because the product is hosted without AI keys; prompts get no length limit |
 | `app/api/library/` (`route`, `[id]/route`, + tests), `lib/library/server/{read,remove,respond,pageCache}.ts` (+ tests) | reads and PIN-protected delete; list remembered on the server for 30 seconds and cleared on save or delete; details kept in the browser for a day; 404 for missing details; an expired page marker (410) restarts the list by itself. Who may read the library is still open, see below |
 | `services/` (`aiService`, `libraryService`, `settingsService`, `request`, + tests) | never reject, through one helper; a lost generation warns that the images may still be saved; an unreadable saved key says so; library requests stop after 70 seconds and check the shape of the answer |
+| `utils/` (`buttons`, `labels`, `math`, `placement`, `guards`, + tests), `hooks/library/useColumnCount.ts` | switched-off buttons no longer light up under the mouse; the two text buttons share one base; `clamp` and `isObject` used instead of hand-written copies; the dock no longer sets two disabled opacities on Generate |
 | `types/` (`choice`, `flow`, `library`, `output`, `row`, `traits`) | unused types from the old generate flow deleted; `data.ts` merged into `traits.ts`; a trait is now just a title and its seed `code`; one `Choice` type for every id and label pair |
 
 ## Created or changed while auditing, not audited themselves
@@ -59,14 +60,10 @@ These came out of an audit as a side effect (new shared modules, or a file edite
 | File | Why it exists | To review |
 |---|---|---|
 | `lib/body/body.test.ts`, `vitest.config.mts` | first tests (seed round-trip, cell lookup, roll locks, metrics); `bun run test` | add tests for the other pure `lib/` modules (T1) |
-| `utils/math.ts` | grid cell lookup shared by the pad and `body/model` | none known |
-| `utils/buttons.ts`, `utils/labels.ts` | shared class names: icon, primary, text and danger buttons, touch targets, lock tooltip; the caps label | overlap with the Dock constants |
-| `hooks/library/useColumnCount.ts` | replaces `useElementWidth`; the grid redraws only when a column comes or goes | none known |
-| `utils/placement.ts` (+ test) | where a menu goes, out of `useMenuPlacement` | none known |
 
 ## Not audited yet
 
-Every folder except `utils/` and the files in the table above is audited. `data/` is only the trait lists: no audit needed.
+Nothing: every folder is audited. What is left is the open items below. `data/` is only the trait lists: no audit needed.
 
 ## Open items by file
 
@@ -124,7 +121,7 @@ Every folder except `utils/` and the files in the table above is audited. `data/
 - [ ] No security headers or CSP (S3); no landmarks/h1 (A8, the h1 was removed on purpose).
 
 ## Cross-cutting
-- [ ] Tests: vitest runs 34 files, 140 tests (`bun run test`) (T1). No component tests.
+- [ ] Tests: vitest runs 36 files, 144 tests (`bun run test`) (T1). No component tests.
 - [ ] No CI (T2), no end-to-end tests (T3), dependency and repo hygiene (S8).
 - [ ] "Encrypted" API keys are obfuscation (S4): decide whether to be honest in the UI or harden.
 - [ ] Remove `docs/product-analysis.md` references to deleted files (`generate_image_*.ts`) or regenerate the doc once the audit is finished.

@@ -1,4 +1,4 @@
-import type { FramingId } from "@/lib/framing";
+import type { FramingId } from "@/lib/options/framing";
 
 /**
  * The fixed prompt rules, written once. The semi prompt, the AI enhancer's system
@@ -6,12 +6,14 @@ import type { FramingId } from "@/lib/framing";
  * be tuned in one place and the three stages can never disagree.
  */
 
-/** Share of her body the clothing must cover (a floor, not a cap — models under-dress without one). */
+/** Share of her body the clothing covers: a target in both directions, for every outfit. */
 export const CLOTHING_COVERAGE_PERCENT = 30;
 
 export const CLOTHING_RULE =
-  `Her clothing covers about ${CLOTHING_COVERAGE_PERCENT} percent of her body, never less unless the clothing requires ` +
-  `The outfit she was given stays, with any extra plain fabric needed to reach that coverage.`;
+  `Her clothing covers about ${CLOTHING_COVERAGE_PERCENT} percent of her body, not less and not more, whatever the outfit is. ` +
+  `The outfit she was given stays, cut to match that coverage. Fabric may extend or trail for looks, but it must not hide more of her body. ` +
+  `Never add any footwear: no shoes, boots, heels, sandals, slippers, socks or stockings, even if the outfit usually comes with them. ` +
+  `Any feet in frame are completely bare.`;
 
 /** Fully opaque and flat — a transparent or cut-out look is the failure this prevents. */
 export const BACKGROUND_RULE =
@@ -47,7 +49,7 @@ export function artStyleSentence({ artStyleLabel, artStyleDescription }: PromptR
  * Appended to the AI-enhanced prompt in code. The enhancer is told to keep these,
  * but a rewrite can still drop them, so the rules that matter most are restated verbatim.
  */
-export function buildRequirementsBlock(req: PromptRequirements): string {
+function buildRequirementsBlock(req: PromptRequirements): string {
   return [
     "Requirements that must all hold:",
     `- Art style: ${artStyleSentence(req)}. Everything is drawn in this style; never photorealistic unless that is the style.`,

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { ICON_BUTTON, TOUCH_AREA } from "@/utils/buttons";
+import { clamp } from "@/utils/math";
 import type { OutputImage } from "@/types/output";
 
 /**
@@ -34,9 +35,8 @@ export default function ImageCarousel({ images, startIndex = 0, onClose }: Image
   const goTo = (target: number) => {
     const strip = stripRef.current;
     if (!strip) return;
-    const clamped = Math.max(0, Math.min(images.length - 1, target));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    strip.scrollTo({ left: clamped * strip.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
+    strip.scrollTo({ left: clamp(target, 0, images.length - 1) * strip.clientWidth, behavior: reduceMotion ? "auto" : "smooth" });
   };
 
   return (

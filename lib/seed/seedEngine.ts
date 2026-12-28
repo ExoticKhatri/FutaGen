@@ -1,10 +1,10 @@
 import { GENERATOR_CONFIG } from "./config";
-import { MappedTraits } from "@/types/data";
-import { StandardTraitCategory, TraitCategory } from "@/types/traits";
+import { STANDARD_TRAIT_CATEGORIES, type StandardTraitCategory } from "@/types/traits";
 import { BODY_BLOCK_LENGTH, decodeBody, encodeBody } from "@/lib/body/seed";
 import type { BodyValues } from "@/lib/body/model";
+import { clamp } from "@/utils/math";
 
-const { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS, VERSION, VERSION_LENGTH, BODY } = GENERATOR_CONFIG.SEED;
+const { UNIT_LENGTH, VERSION_LENGTH, BODY } = GENERATOR_CONFIG.SEED;
 
 /** Position of a per-unit `offset` inside the given character's block, counted from the start of the seed. */
 const unitOffset = (characterIndex: number, offset: number): number =>
@@ -13,22 +13,12 @@ const unitOffset = (characterIndex: number, offset: number): number =>
 /** A TRAIT_MAP entry is "on" unless explicitly flagged `enabled: false`. */
 const isEnabled = (entry: { enabled?: boolean }): boolean => entry.enabled !== false;
 
-/** Total seed length required to hold `characterCount` characters. */
-export function seedLengthForCount(characterCount: number): number {
-  return VERSION_LENGTH + characterCount * UNIT_LENGTH;
-}
+/** A special slot holding this code is switched off, even when the count includes it. */
+export const EMPTY_SPECIAL = "ZZ";
 
-/** True when the seed starts with the layout version this build reads. */
-export function hasCurrentSeedVersion(seed: string): boolean {
-  return seed.substring(0, VERSION_LENGTH) === VERSION;
-}
-
-/** How many full character blocks a seed currently holds (at least MIN_CHARACTERS). */
-export function characterCountForSeed(seed: string): number {
-  return Math.max(MIN_CHARACTERS, Math.floor((seed.length - VERSION_LENGTH) / UNIT_LENGTH));
-}
-
-export { UNIT_LENGTH, MIN_CHARACTERS, MAX_CHARACTERS, VERSION as SEED_VERSION };
+/** Writes `value` at `position`, zero-padding a short seed first so the write lands where it should. */
+const writeAt = (seed: string, position: number, value: string): string =>
+  seed.substring(0, position).padEnd(position, "0") + value + seed.substring(position + value.length);
 
 /**
  * Reads one character's body sliders out of the seed. Always returns a valid
@@ -51,48 +41,18 @@ export function writeBody(seed: string, characterIndex: number, body: BodyValues
 }
 
 /**
- * DECODER: Translates one character's block of the seed into raw trait
- * segments. Returns the raw 2-char slice for each trait — use resolveTraitIndex
- * in the UI to map these to actual variant indices via modulo.
- *
- * Traits (or special slots) disabled in TRAIT_MAP are decoded as empty —
- * their byte offsets still exist in the seed, they're just never surfaced.
+ * DECODER: the raw 2-char code of each standard trait in one character's block; use resolveTraitIndex to map
+ * them to variants. A trait disabled in TRAIT_MAP reads as empty, though its offset still exists in the seed.
  *
  * @param characterIndex - Which character's block to decode (0-based)
  */
-export function decodeSeed(seed: string, characterIndex: number = 0): MappedTraits {
+export function decodeSeed(seed: string, characterIndex: number = 0): Record<StandardTraitCategory, string> {
   const map = GENERATOR_CONFIG.SEED.TRAIT_MAP;
-
-  const getSlice = (offset: number, len: number) =>
-    seed.substring(unitOffset(characterIndex, offset), unitOffset(characterIndex, offset) + len).toUpperCase();
-
-  const decodeTrait = (entry: { offset: number; length: number; enabled?: boolean }): string =>
-    isEnabled(entry) ? getSlice(entry.offset, entry.length) : '';
-
-  const traits: Omit<MappedTraits, 'special'> = {
-    eyes:   decodeTrait(map.eyes),
-    face:   decodeTrait(map.face),
-    hair:   decodeTrait(map.hair),
-    horns:  decodeTrait(map.horns),
-    mood:   decodeTrait(map.mood),
-    outfit: decodeTrait(map.outfit),
-    pose:   decodeTrait(map.pose),
-    skin:   decodeTrait(map.skin),
+  const segment = (cat: StandardTraitCategory) => {
+    const start = unitOffset(characterIndex, map[cat].offset);
+    return isEnabled(map[cat]) ? seed.substring(start, start + map[cat].length).toUpperCase() : "";
   };
-
-  // Special Switch Logic — disabled entirely if special_count itself is off.
-  const numSpecialTraits = isEnabled(map.special_count)
-    ? parseInt(getSlice(map.special_count.offset, map.special_count.length), 36) % 4
-    : 0;
-
-  const specialTraits: string[] = [];
-  for (let i = 0; i < numSpecialTraits; i++) {
-    const slot = map.special_slots[i];
-    if (!slot || !isEnabled(slot)) continue;
-    specialTraits.push(getSlice(slot.offset, slot.length));
-  }
-
-  return { ...traits, special: specialTraits };
+  return Object.fromEntries(STANDARD_TRAIT_CATEGORIES.map((cat) => [cat, segment(cat)])) as Record<StandardTraitCategory, string>;
 }
 
 /**
@@ -110,46 +70,20 @@ export function resolveTraitIndex(rawSegment: string, variantCount: number): num
 }
 
 /**
- * STANDARD ENCODER: Updates specific characters in a seed for a
- * standard (non-special) trait key.
+ * STANDARD ENCODER: writes one standard trait's code into the given character's block.
  *
- * @param currentSeed   - The full seed string
- * @param characterIndex - Which character's block to write into (0-based)
- * @param traitKey      - Which trait to update (must NOT be 'special')
- * @param newValue      - The exact base36_map value to write (e.g. "1A")
+ * @param newValue - The variant's base36 code (e.g. "1A")
  */
-/** Only the standard (non-array) trait entries — safe to index by key */
-const STANDARD_TRAIT_MAP: Record<Exclude<keyof MappedTraits, 'special'>, { offset: number; length: number; enabled?: boolean }> = {
-  eyes:   GENERATOR_CONFIG.SEED.TRAIT_MAP.eyes,
-  face:   GENERATOR_CONFIG.SEED.TRAIT_MAP.face,
-  hair:   GENERATOR_CONFIG.SEED.TRAIT_MAP.hair,
-  horns:  GENERATOR_CONFIG.SEED.TRAIT_MAP.horns,
-  mood:   GENERATOR_CONFIG.SEED.TRAIT_MAP.mood,
-  outfit: GENERATOR_CONFIG.SEED.TRAIT_MAP.outfit,
-  pose:   GENERATOR_CONFIG.SEED.TRAIT_MAP.pose,
-  skin:   GENERATOR_CONFIG.SEED.TRAIT_MAP.skin,
-};
-
 export function encodeSeed(
   currentSeed: string,
   characterIndex: number,
-  traitKey: Exclude<keyof MappedTraits, 'special'>,
+  traitKey: StandardTraitCategory,
   newValue: string
 ): string {
-  const map = STANDARD_TRAIT_MAP[traitKey];
-  if (!map || !isEnabled(map)) return currentSeed;
-
-  // Normalise: uppercase, then LEFT-pad with zeros to the required length.
-  // padStart (not padEnd) ensures "3" → "03", not "30".
-  const normalised = newValue.toUpperCase().padStart(map.length, '0');
-  const seedArray   = currentSeed.split('');
-  const base = unitOffset(characterIndex, map.offset);
-
-  for (let i = 0; i < map.length; i++) {
-    seedArray[base + i] = normalised[i];
-  }
-
-  return seedArray.join('');
+  const entry = GENERATOR_CONFIG.SEED.TRAIT_MAP[traitKey];
+  if (!isEnabled(entry)) return currentSeed;
+  // padStart (not padEnd): "3" means "03", not "30".
+  return writeAt(currentSeed, unitOffset(characterIndex, entry.offset), newValue.toUpperCase().padStart(entry.length, "0"));
 }
 
 /**
@@ -159,7 +93,7 @@ export function encodeSeed(
  * @param currentSeed    - The full seed string
  * @param characterIndex - Which character's block to write into (0-based)
  * @param slotIndex      - Which special slot (0, 1, or 2)
- * @param newValue       - The exact base36_map value to write (e.g. "0Z")
+ * @param newValue       - The exact code to write (e.g. "0Z")
  */
 export function encodeSpecialSlot(
   currentSeed: string,
@@ -174,22 +108,12 @@ export function encodeSpecialSlot(
   const slot = special_slots[slotIndex];
   if (!isEnabled(slot)) return currentSeed;
 
-  // LEFT-pad so "3" → "03", not "30".
-  const normalised = newValue.toUpperCase().padStart(slot.length, '0');
-  const seedArray  = currentSeed.split('');
-  const base = unitOffset(characterIndex, slot.offset);
-
-  for (let i = 0; i < slot.length; i++) {
-    seedArray[base + i] = normalised[i];
-  }
-
-  return seedArray.join('');
+  return writeAt(currentSeed, unitOffset(characterIndex, slot.offset), newValue.toUpperCase().padStart(slot.length, "0"));
 }
 
 /**
  * Reads a special slot's raw 2-char segment directly by its physical offset,
- * regardless of whether special_count currently considers it active. Lets a
- * locked-but-currently-inactive slot still be restored verbatim on reroll.
+ * regardless of whether special_count currently considers it active.
  */
 export function getRawSpecialSlot(seed: string, characterIndex: number, slotIndex: number): string {
   const { special_slots } = GENERATOR_CONFIG.SEED.TRAIT_MAP;
@@ -210,25 +134,9 @@ export function getEnabledSpecialSlotCount(): number {
   return special_slots.filter(isEnabled).length;
 }
 
-const STANDARD_TRAIT_CATEGORIES: StandardTraitCategory[] = [
-  'eyes', 'face', 'hair', 'horns', 'mood', 'outfit', 'pose', 'skin',
-];
-
 /**
- * Which trait categories are currently selectable — the enabled standard
- * traits, plus 'special' if the special category itself is enabled.
- * Drives both what TraitGrid renders and which tables get queried.
- */
-export function getEnabledTraitCategories(): TraitCategory[] {
-  const map = GENERATOR_CONFIG.SEED.TRAIT_MAP;
-  const standard = STANDARD_TRAIT_CATEGORIES.filter(cat => isEnabled(map[cat]));
-  return isEnabled(map.special_count) ? [...standard, 'special'] : standard;
-}
-
-/**
- * Reads the current active special-trait count from the seed (0–3)
- * for the given character's block. Returns 0 if the special category
- * is disabled entirely.
+ * How many special slots the seed has in use for the given character's block: never more
+ * than are enabled, and 0 when the character is missing or the category is disabled.
  */
 export function getNumSpecialTraits(seed: string, characterIndex: number = 0): number {
   const specialCount = GENERATOR_CONFIG.SEED.TRAIT_MAP.special_count;
@@ -236,7 +144,8 @@ export function getNumSpecialTraits(seed: string, characterIndex: number = 0): n
 
   const base = unitOffset(characterIndex, specialCount.offset);
   const countChar = seed.substring(base, base + specialCount.length).toUpperCase();
-  return parseInt(countChar, 36) % 4;
+  // The seed counts 0–3, whatever number of slots is enabled.
+  return Math.min((parseInt(countChar, 36) || 0) % 4, getEnabledSpecialSlotCount());
 }
 
 /**
@@ -253,8 +162,6 @@ export function encodeSpecialCount(currentSeed: string, characterIndex: number, 
   const specialCount = GENERATOR_CONFIG.SEED.TRAIT_MAP.special_count;
   if (!isEnabled(specialCount)) return currentSeed;
 
-  const clamped = Math.max(0, Math.min(getEnabledSpecialSlotCount(), count));
-  const seedArray = currentSeed.split("");
-  seedArray[unitOffset(characterIndex, specialCount.offset)] = clamped.toString(36).toUpperCase();
-  return seedArray.join("");
+  const clamped = clamp(count, 0, getEnabledSpecialSlotCount());
+  return writeAt(currentSeed, unitOffset(characterIndex, specialCount.offset), clamped.toString(36).toUpperCase());
 }

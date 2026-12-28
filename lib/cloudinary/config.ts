@@ -1,3 +1,5 @@
+import "server-only";
+
 export interface CloudinaryConfig {
   cloudName: string;
   apiKey: string;
@@ -7,7 +9,7 @@ export interface CloudinaryConfig {
 /** Cloud names go straight into URLs, so only the characters Cloudinary itself allows get through. */
 const CLOUD_NAME_PATTERN = /^[a-z0-9_-]{1,64}$/i;
 
-/** Server-only. Returns null when Cloudinary isn't configured, so callers can degrade instead of crash. */
+/** Returns null when Cloudinary isn't configured, so callers can degrade instead of crash. */
 export function getCloudinaryConfig(): CloudinaryConfig | null {
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim() ?? "";
   const apiKey = process.env.CLOUDINARY_API_KEY?.trim() ?? "";

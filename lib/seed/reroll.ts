@@ -1,8 +1,10 @@
-import type { BodyControl } from "@/lib/body/model";
+import { DEFAULT_BODY, type BodyControl } from "@/lib/body/model";
 import { rollBody } from "@/lib/body/roll";
+import { TRAIT_LIBRARY } from "@/data/demonlady";
 import type { StandardTraitCategory } from "@/types/traits";
-import { CHARACTER_COUNT, CHARACTER_INDEX } from "./active";
+import { CHARACTER_COUNT, CHARACTER_INDEX, GENERATOR_CONFIG } from "./config";
 import {
+  EMPTY_SPECIAL,
   decodeSeed,
   encodeSeed,
   encodeSpecialCount,
@@ -12,7 +14,34 @@ import {
   readBody,
   writeBody,
 } from "./seedEngine";
-import { generateRandomSeed } from "./seedGen";
+import { replaceDuplicateSpecials, resolveTraits } from "./traits";
+
+const { UNIT_LENGTH, VERSION } = GENERATOR_CONFIG.SEED;
+const CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const NO_LOCKS: ReadonlySet<BodyControl> = new Set();
+
+const randomChars = (length: number): string =>
+  Array.from({ length }, () => CHARS.charAt(Math.floor(Math.random() * CHARS.length))).join("");
+
+/**
+ * One fresh character block. The body is rolled on a bell curve (so most
+ * characters get a believable body, with the extremes still reachable)
+ * instead of using raw random characters, which would be uniform.
+ */
+function randomUnit(seedSoFar: string, characterIndex: number): string {
+  const withUnit = seedSoFar + randomChars(UNIT_LENGTH);
+  return writeBody(withUnit, characterIndex, rollBody(DEFAULT_BODY, NO_LOCKS));
+}
+
+/**
+ * Generates a random base36 seed sized for `characterCount` characters:
+ * the version character, then UNIT_LENGTH chars per character.
+ */
+const generateRandomSeed = (characterCount: number): string => {
+  let seed: string = VERSION;
+  for (let i = 0; i < characterCount; i++) seed = randomUnit(seed, i);
+  return seed;
+};
 
 export interface RerollLocks {
   cats: ReadonlySet<StandardTraitCategory>;
@@ -39,14 +68,15 @@ export function buildRerollSeed(seed: string, locks: RerollLocks): string {
     if (rawSegment) next = encodeSeed(next, CHARACTER_INDEX, cat, rawSegment);
   });
 
-  if (locks.specialSlots.size > 0) {
-    locks.specialSlots.forEach((slotIndex) => {
-      next = encodeSpecialSlot(next, CHARACTER_INDEX, slotIndex, getRawSpecialSlot(seed, CHARACTER_INDEX, slotIndex));
-    });
-    const maxLockedSlot = Math.max(...locks.specialSlots);
-    const requiredCount = Math.max(getNumSpecialTraits(next, CHARACTER_INDEX), maxLockedSlot + 1);
-    next = encodeSpecialCount(next, CHARACTER_INDEX, requiredCount);
-  }
+  const shown = resolveTraits(seed, TRAIT_LIBRARY, CHARACTER_INDEX).special;
+  locks.specialSlots.forEach((slot) => {
+    // A locked slot that shows nothing stays empty, whatever hidden code the seed has there.
+    const kept = shown[slot] === null ? EMPTY_SPECIAL : getRawSpecialSlot(seed, CHARACTER_INDEX, slot);
+    next = encodeSpecialSlot(next, CHARACTER_INDEX, slot, kept);
+    if (kept !== EMPTY_SPECIAL && getNumSpecialTraits(next, CHARACTER_INDEX) <= slot) {
+      next = encodeSpecialCount(next, CHARACTER_INDEX, slot + 1);
+    }
+  });
 
-  return next;
+  return replaceDuplicateSpecials(next, TRAIT_LIBRARY, locks.specialSlots);
 }
