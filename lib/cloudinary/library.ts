@@ -42,7 +42,7 @@ function toItem(resource: SearchResource): LibraryItem {
     height: resource.height,
     seed: context.seed ?? "",
     artStyle: context.style ?? "",
-    composition: context.comp ?? "",
+    framing: context.framing ?? "",
     ratio: context.ratio ?? "",
   };
 }

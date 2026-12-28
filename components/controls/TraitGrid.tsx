@@ -1,255 +1,148 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 import { Sliders } from "lucide-react";
-import { StandardTraitCategory, TraitCategory, TraitVariant } from "@/types/traits";
+import Dropdown, { type DropdownOption } from "@/components/ui/inputs/Dropdown";
+import Section from "@/components/ui/layout/Section";
 import { TRAIT_LIBRARY } from "@/data/demonlady";
-import {
-  decodeSeed,
-  encodeSeed,
-  encodeSpecialSlot,
-  encodeSpecialCount,
-  getNumSpecialTraits,
-  getEnabledTraitCategories,
-  getEnabledSpecialSlotCount,
-  resolveTraitIndex,
-} from "@/lib/seed/seedEngine";
-import { buildCharacterResolution } from "@/lib/seed/traitResolver";
-import { MappedTraits, TraitTitles } from "@/types/data";
-import TraitDropdown, { DropdownOption } from "./TraitDropdown";
+import { ENABLED_TRAITS, SPECIAL_SLOTS, type ResolvedTraits } from "@/lib/seed/traits";
+import type { StandardTraitCategory, TraitVariant } from "@/types/traits";
+
+// The trait lists never change, so their menu options are built once.
+const toOptions = (variants: readonly TraitVariant[] = []): DropdownOption[] =>
+  variants.map((v, index) => ({ value: String(index), label: `${v.code} — ${v.title}` }));
+
+const NO_DATA: DropdownOption[] = [{ value: "", label: "No data" }];
+const STANDARD_OPTIONS = Object.fromEntries(
+  ENABLED_TRAITS.map((cat) => [cat, TRAIT_LIBRARY[cat]?.length ? toOptions(TRAIT_LIBRARY[cat]) : NO_DATA])
+) as Record<StandardTraitCategory, DropdownOption[]>;
+const SPECIAL_OPTIONS: DropdownOption[] = [{ value: "", label: "None" }, ...toOptions(TRAIT_LIBRARY.special)];
+
+const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+interface StandardFieldProps {
+  category: StandardTraitCategory;
+  index: number | undefined;
+  locked: boolean;
+  disabled: boolean;
+  onChange: (category: StandardTraitCategory, index: number) => void;
+  onToggleLock: (category: StandardTraitCategory) => void;
+}
+
+const StandardField = memo(function StandardField({ category, index, locked, disabled, onChange, onToggleLock }: StandardFieldProps) {
+  const change = useCallback(
+    (value: string) => {
+      if (value) onChange(category, Number(value));
+    },
+    [category, onChange]
+  );
+  const toggle = useCallback(() => onToggleLock(category), [category, onToggleLock]);
+
+  return (
+    <Dropdown
+      label={capitalise(category)}
+      value={index === undefined ? "" : String(index)}
+      options={STANDARD_OPTIONS[category]}
+      onChange={change}
+      disabled={disabled}
+      locked={locked}
+      onToggleLock={toggle}
+    />
+  );
+});
+
+interface SpecialFieldProps {
+  slot: number;
+  index: number | null;
+  /** Traits the other slots already show, comma-separated (a string so the field stays memoised). */
+  taken: string;
+  locked: boolean;
+  disabled: boolean;
+  onChange: (slot: number, index: number | null) => void;
+  onToggleLock: (slot: number) => void;
+}
+
+const SpecialField = memo(function SpecialField({ slot, index, taken, locked, disabled, onChange, onToggleLock }: SpecialFieldProps) {
+  const options = useMemo(() => {
+    const used = new Set(taken.split(","));
+    return SPECIAL_OPTIONS.filter((o) => o.value === "" || !used.has(o.value));
+  }, [taken]);
+  const toggle = useCallback(() => onToggleLock(slot), [slot, onToggleLock]);
+  const change = useCallback(
+    (value: string) => {
+      // An empty slot has nothing for reroll to keep, so clearing it also releases its lock.
+      if (value === "" && locked) onToggleLock(slot);
+      onChange(slot, value === "" ? null : Number(value));
+    },
+    [slot, locked, onChange, onToggleLock]
+  );
+
+  return (
+    <Dropdown
+      label={`Special ${slot + 1}`}
+      value={index === null ? "" : String(index)}
+      options={options}
+      onChange={change}
+      disabled={disabled}
+      accent
+      locked={locked}
+      onToggleLock={toggle}
+      lockDisabled={index === null && !locked}
+    />
+  );
+});
 
 interface TraitGridProps {
-  seed: string;
-  onSeedChange: (newSeed: string) => void;
-  /** How many characters the current seed encodes (group size) */
-  characterCount: number;
-  /** Which character's traits the dropdowns below are currently editing */
-  activeCharacterIndex: number;
-  onActiveCharacterChange: (index: number) => void;
-  /** Resolved traits/titles for the character currently being edited */
-  onResolvedTraits?: (traits: MappedTraits) => void;
-  onResolvedTitles?: (titles: TraitTitles) => void;
-  /** Resolved traits/titles for every character in the group, index-aligned */
-  onResolvedAllTraits?: (traits: MappedTraits[]) => void;
-  onResolvedAllTitles?: (titles: TraitTitles[]) => void;
+  traits: ResolvedTraits;
+  onTraitChange: (category: StandardTraitCategory, index: number) => void;
+  onSpecialChange: (slot: number, index: number | null) => void;
   disabled?: boolean;
-  /** Which standard categories are locked — reroll skips these */
+  /** Locked traits survive a reroll. */
   lockedCats: ReadonlySet<StandardTraitCategory>;
-  onToggleCatLock: (cat: StandardTraitCategory) => void;
-  /** Which special slots (by index) are locked — reroll skips these */
+  onToggleCatLock: (category: StandardTraitCategory) => void;
   lockedSpecialSlots: ReadonlySet<number>;
-  onToggleSpecialLock: (slotIndex: number) => void;
+  onToggleSpecialLock: (slot: number) => void;
 }
 
-/** The enabled standard trait categories (everything except 'special', and
- *  minus whatever's flagged `enabled: false` in GENERATOR_CONFIG.SEED.TRAIT_MAP). */
-const STANDARD_CATS = getEnabledTraitCategories().filter(
-  (c): c is StandardTraitCategory => c !== "special"
-);
-
-/** How many special-trait dropdowns to render (0–2 right now, one slot is disabled). */
-const ENABLED_SPECIAL_SLOTS = getEnabledSpecialSlotCount();
-
-/** Converts a TraitVariant[] into DropdownOption[] using the array index as
- *  the value so encodeSeed always receives a valid 2-char base36 segment. */
-function variantsToOptions(variants: TraitVariant[]): DropdownOption[] {
-  return variants.map((v, idx) => ({
-    value: idx.toString(36).toUpperCase().padStart(2, "0"),
-    label: `${v.base36_map} — ${v.title.toUpperCase()}`,
-  }));
-}
-
-export default function TraitGrid({
-  seed,
-  onSeedChange,
-  characterCount,
-  activeCharacterIndex,
-  onActiveCharacterChange,
-  onResolvedTraits,
-  onResolvedTitles,
-  onResolvedAllTraits,
-  onResolvedAllTitles,
-  disabled,
+/** The list traits: one dropdown per category, plus the special slots. */
+export default memo(function TraitGrid({
+  traits,
+  onTraitChange,
+  onSpecialChange,
+  disabled = false,
   lockedCats,
   onToggleCatLock,
   lockedSpecialSlots,
   onToggleSpecialLock,
 }: TraitGridProps) {
-  // ── 1. Trait data is static and local — no fetch/loading step needed ───
-  const library: Partial<Record<TraitCategory, TraitVariant[]>> = TRAIT_LIBRARY;
-
-  // ── 2. Decode raw seed segments for the character being edited ──────────
-  const rawDecoded = useMemo(
-    () => decodeSeed(seed, activeCharacterIndex),
-    [seed, activeCharacterIndex]
-  );
-
-  // ── 3. Compute resolved dropdown values (array-index based) ─────────────
-  //   Standard traits: always resolve via modulo → show the matched variant.
-  //   Special slots: only the first `numSpecialTraits` are active;
-  //   inactive slots are '' so the dropdown shows "NOT SELECTED".
-  const numSpecialTraits = useMemo(
-    () => getNumSpecialTraits(seed, activeCharacterIndex),
-    [seed, activeCharacterIndex]
-  );
-
-  const resolvedValues = useMemo(() => {
-    const result: Record<string, string> = {};
-    // Store the resolved array index as a 2-char base36 string so it matches
-    // the option values from variantsToOptions and feeds correctly into encodeSeed.
-    const idxStr = (idx: number) => idx.toString(36).toUpperCase().padStart(2, "0");
-
-    STANDARD_CATS.forEach((cat) => {
-      const variants = library[cat] ?? [];
-      if (variants.length === 0) {
-        result[cat] = "";
-        return;
-      }
-      const idx = resolveTraitIndex(rawDecoded[cat], variants.length);
-      result[cat] = idxStr(idx);
-    });
-
-    for (let slotIdx = 0; slotIdx < ENABLED_SPECIAL_SLOTS; slotIdx++) {
-      if (slotIdx < numSpecialTraits) {
-        const rawSegment = rawDecoded.special[slotIdx] ?? "00";
-        const variants = library["special"] ?? [];
-        if (variants.length === 0) {
-          result[`special_${slotIdx}`] = "";
-          continue;
-        }
-        const idx = resolveTraitIndex(rawSegment, variants.length);
-        result[`special_${slotIdx}`] = idxStr(idx);
-      } else {
-        result[`special_${slotIdx}`] = ""; // inactive → NOT SELECTED
-      }
-    }
-
-    return result;
-  }, [rawDecoded, library, numSpecialTraits]);
-
-  // ── 4. Resolve every character in the group (for upward reporting) ──────
-  const allCharacters = useMemo(
-    () => Array.from({ length: characterCount }, (_, i) => buildCharacterResolution(seed, i, library)),
-    [seed, characterCount, library]
-  );
-
-  // ── 5. Report resolved traits / titles upward ────────────────────────────
-  // Singular callbacks report the character currently being edited (kept for
-  // backward compat with consumers that only care about "the" character).
-  // Plural callbacks report the whole group, index-aligned to characterCount.
-  useEffect(() => {
-    if (onResolvedAllTraits) onResolvedAllTraits(allCharacters.map((c) => c.traits));
-    if (onResolvedAllTitles) onResolvedAllTitles(allCharacters.map((c) => c.titles));
-
-    const active = allCharacters[activeCharacterIndex] ?? allCharacters[0];
-    if (active) {
-      if (onResolvedTraits) onResolvedTraits(active.traits);
-      if (onResolvedTitles) onResolvedTitles(active.titles);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [allCharacters, activeCharacterIndex]);
-
-  // ── 6. Handlers ───────────────────────────────────────────────────────────
-
-  const handleStandardChange = (
-    cat: StandardTraitCategory,
-    selectedBase36: string
-  ) => {
-    // Guard: don't encode an empty value (library not loaded yet)
-    if (!selectedBase36) return;
-    const newSeed = encodeSeed(seed, activeCharacterIndex, cat, selectedBase36);
-    onSeedChange(newSeed);
-  };
-
-  const handleSpecialChange = (slotIndex: number, selectedBase36: string) => {
-    let newSeed = seed;
-
-    if (selectedBase36 === "") {
-      // User picked NOT SELECTED → trim count down to this slot index
-      newSeed = encodeSpecialCount(newSeed, activeCharacterIndex, slotIndex);
-      // Nothing left to preserve on reroll — a locked-but-empty slot is meaningless.
-      if (lockedSpecialSlots.has(slotIndex)) onToggleSpecialLock(slotIndex);
-    } else {
-      // Write the chosen variant into the slot
-      newSeed = encodeSpecialSlot(newSeed, activeCharacterIndex, slotIndex, selectedBase36);
-      // If this slot was inactive, bump the count to include it
-      if (slotIndex >= numSpecialTraits) {
-        newSeed = encodeSpecialCount(newSeed, activeCharacterIndex, slotIndex + 1);
-      }
-    }
-
-    onSeedChange(newSeed);
-  };
-
-  // ── 7. Render ─────────────────────────────────────────────────────────────
-
-  const specialVariants = library["special"] ?? [];
-  const specialOptions: DropdownOption[] = [
-    { value: "", label: "00 — NONE_SELECTED" },
-    ...variantsToOptions(specialVariants),
-  ];
-
-  const characterOptions: DropdownOption[] = Array.from({ length: characterCount }, (_, i) => ({
-    value: i.toString(),
-    label: `CHARACTER_${i + 1}`,
-  }));
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2 px-1">
-        <Sliders size={12} className={disabled ? "text-muted" : "text-accent"} />
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/90">Trait Configuration</span>
-      </div>
-
-      {characterCount > 1 && (
-        <div className="grid grid-cols-2 @xl:grid-cols-4 gap-6">
-          <TraitDropdown
-            label="editing character"
-            value={activeCharacterIndex.toString()}
-            options={characterOptions}
-            onChange={(val) => onActiveCharacterChange(parseInt(val, 10) || 0)}
+    <Section icon={<Sliders size={12} />} title="Traits" dimmed={disabled} className="@container">
+      <div className="grid grid-cols-2 gap-4 @xl:grid-cols-4">
+        {ENABLED_TRAITS.map((category) => (
+          <StandardField
+            key={category}
+            category={category}
+            index={traits.standard[category]}
+            locked={lockedCats.has(category)}
             disabled={disabled}
-            accent
+            onChange={onTraitChange}
+            onToggleLock={onToggleCatLock}
           />
-        </div>
-      )}
+        ))}
 
-      <div className="grid grid-cols-2 @xl:grid-cols-4 gap-6">
-        {STANDARD_CATS.map((cat) => {
-          const variants = library[cat] ?? [];
-          const options = variantsToOptions(variants);
-          return (
-            <TraitDropdown
-              key={cat}
-              label={cat}
-              value={resolvedValues[cat] ?? ""}
-              options={options.length ? options : [{ value: "", label: "— NO DATA —" }]}
-              onChange={(val) => handleStandardChange(cat, val)}
-              disabled={disabled}
-              locked={lockedCats.has(cat)}
-              onToggleLock={() => onToggleCatLock(cat)}
-            />
-          );
-        })}
-
-        {Array.from({ length: ENABLED_SPECIAL_SLOTS }, (_, idx) => {
-          const isEmpty = (resolvedValues[`special_${idx}`] ?? "") === "";
-          return (
-            <TraitDropdown
-              key={`spec-${idx}`}
-              label={`SPECIAL_0${idx + 1}`}
-              value={resolvedValues[`special_${idx}`] ?? ""}
-              options={specialOptions}
-              onChange={(val) => handleSpecialChange(idx, val)}
-              disabled={disabled}
-              accent
-              locked={lockedSpecialSlots.has(idx)}
-              onToggleLock={() => onToggleSpecialLock(idx)}
-              lockDisabled={isEmpty}
-            />
-          );
-        })}
+        {Array.from({ length: SPECIAL_SLOTS }, (_, slot) => (
+          <SpecialField
+            key={slot}
+            slot={slot}
+            index={traits.special[slot]}
+            taken={traits.special.filter((other, i) => i !== slot && other !== null).join(",")}
+            locked={lockedSpecialSlots.has(slot)}
+            disabled={disabled}
+            onChange={onSpecialChange}
+            onToggleLock={onToggleSpecialLock}
+          />
+        ))}
       </div>
-    </div>
+    </Section>
   );
-}
+});

@@ -1,64 +1,53 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowLeft, ExternalLink, Loader2, Trash2 } from "lucide-react";
-import { traitRows } from "@/lib/library/rows";
-import { fetchLibraryRecord, removeLibraryImage } from "@/services/libraryService";
-import type { GenerationRecord, LibraryItem } from "@/types/library";
-import { useClipboard } from "../../../utils/useClipboard";
-import CopyButton from "../CopyButton";
-import PromptBlock from "../PromptBlock";
-import { Block, DANGER_TEXT_BUTTON, ICON_BUTTON, Rows, TEXT_BUTTON } from "../parts";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Loader2 } from "lucide-react";
+import Block from "@/components/ui/display/Block";
+import CopyButton from "@/components/ui/inputs/CopyButton";
+import Note from "@/components/ui/display/Note";
+import Rows from "@/components/ui/display/Rows";
+import { ICON_BUTTON, TEXT_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
+import { useLibraryRecord } from "@/hooks/library/useLibraryRecord";
+import { traitRows } from "@/lib/seed/rows";
+import type { LibraryItem } from "@/types/library";
+import DeleteControls from "./DeleteControls";
+import PromptBlock from "./PromptBlock";
 
 interface LibraryDetailProps {
   item: LibraryItem;
   onBack: () => void;
-  /** Called once the image and its metadata are gone from storage. */
-  onDeleted: () => void;
+  /** Absent at the first and last loaded image. */
+  onPrevious?: () => void;
+  onNext?: () => void;
+  onDeleted: (id: string) => void;
+  onUseSeed: (seed: string) => void;
+  /** False while a generation is running — the seed editor is locked then. */
+  canUseSeed: boolean;
 }
 
-interface RecordState {
-  record: GenerationRecord | null;
-  error: string | null;
-  loading: boolean;
-}
+const HEADER_BUTTON = `${ICON_BUTTON} ${TOUCH_TARGET}`;
 
-/** One saved image with everything it was made from. */
-export default function LibraryDetail({ item, onBack, onDeleted }: LibraryDetailProps) {
-  const [state, setState] = useState<RecordState>({ record: null, error: null, loading: true });
-  const seedClipboard = useClipboard();
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+/** One saved image with everything it was made from. Arrow keys move between images, Escape goes back. */
+export default function LibraryDetail({ item, onBack, onPrevious, onNext, onDeleted, onUseSeed, canUseSeed }: LibraryDetailProps) {
+  const { record, error, loading, retry } = useLibraryRecord(item.id);
+  const [usedSeed, setUsedSeed] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchLibraryRecord(item.id).then(({ record, error }) => {
-      if (!cancelled) setState({ record, error, loading: false });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [item.id]);
+  useEffect(() => rootRef.current?.focus({ preventScroll: true }), []);
 
-  const handleDelete = async () => {
-    setDeleting(true);
-    setDeleteError(null);
-    const { error } = await removeLibraryImage(item.id);
-    if (error) {
-      setDeleteError(error);
-      setDeleting(false);
-      setConfirming(false);
-      return;
-    }
-    onDeleted();
+  const handleKey = (e: KeyboardEvent) => {
+    // The PIN box keeps its own arrows and Escape.
+    if (e.target instanceof HTMLInputElement) return;
+    const action = e.key === "Escape" ? onBack : e.key === "ArrowLeft" ? onPrevious : e.key === "ArrowRight" ? onNext : undefined;
+    if (!action) return;
+    e.preventDefault();
+    action();
   };
 
-  const { record, error, loading } = state;
   const details: [string, string][] = [
     ["Created", new Date(item.createdAt).toLocaleString()],
     ["Style", item.artStyle],
-    ["Composition", item.composition],
+    ["Framing", item.framing],
     ["Ratio", item.ratio],
     ...(record
       ? ([["Prompt by", record.promptProvider], ["Image by", record.imageProvider]] as [string, string][])
@@ -66,40 +55,71 @@ export default function LibraryDetail({ item, onBack, onDeleted }: LibraryDetail
   ];
 
   return (
-    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5">
-      <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className={TEXT_BUTTON}>
+    <div ref={rootRef} tabIndex={-1} onKeyDown={handleKey} className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-0.5 outline-none">
+      <div className="flex items-center justify-between gap-2">
+        <button type="button" onClick={onBack} className={`${TEXT_BUTTON} ${TOUCH_TARGET}`}>
           <ArrowLeft size={11} />
           Library
         </button>
-        <a href={item.url} target="_blank" rel="noopener noreferrer" title="Open original" aria-label="Open original" className={ICON_BUTTON}>
-          <ExternalLink size={11} />
-        </a>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onPrevious} disabled={!onPrevious} title="Previous image" aria-label="Previous image" className={HEADER_BUTTON}>
+            <ChevronLeft size={12} />
+          </button>
+          <button type="button" onClick={onNext} disabled={!onNext} title="Next image" aria-label="Next image" className={HEADER_BUTTON}>
+            <ChevronRight size={12} />
+          </button>
+          <a href={item.downloadUrl} title="Download image" aria-label="Download image" className={HEADER_BUTTON}>
+            <Download size={11} />
+          </a>
+        </div>
       </div>
 
       <div className="flex max-h-[48vh] items-center justify-center overflow-hidden rounded-xl border border-border bg-surface-raised/60">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={item.url} alt={`${item.artStyle} character`} className="max-h-[48vh] w-auto max-w-full object-contain" />
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Open original"
+          aria-label={`Open the original ${item.artStyle} image in a new tab`}
+          className="cursor-zoom-in -outline-offset-2"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={item.id} src={item.previewUrl} alt={`${item.artStyle} character`} className="max-h-[48vh] w-auto max-w-full object-contain" />
+        </a>
       </div>
 
       <Block
         label="Seed"
         value={item.seed}
-        action={<CopyButton text={item.seed} copied={seedClipboard.copied} onCopy={seedClipboard.copy} />}
+        action={<CopyButton text={item.seed} />}
       >
         <Rows items={details} />
+        <button
+          type="button"
+          onClick={() => {
+            onUseSeed(item.seed);
+            setUsedSeed(item.seed);
+          }}
+          disabled={!item.seed || !canUseSeed}
+          className={`${TEXT_BUTTON} ${TOUCH_TARGET} w-full`}
+        >
+          {usedSeed && usedSeed === item.seed ? "Seed loaded" : "Use this seed"}
+        </button>
       </Block>
 
       {loading && (
-        <div className="flex items-center gap-2 px-1 text-[9px] font-bold uppercase tracking-[0.2em] text-muted">
+        <div role="status" className="flex items-center gap-2">
           <Loader2 size={12} className="animate-spin text-accent" />
-          Loading details
+          <Note>Loading details…</Note>
         </div>
       )}
       {error && (
-        <Block label="Error" tone="danger">
-          <p className="px-1 text-[11px] text-foreground/80">{error}</p>
-        </Block>
+        <div className="flex items-center justify-between gap-2">
+          <Note danger>{error}</Note>
+          <button type="button" onClick={retry} className={`${TEXT_BUTTON} ${TOUCH_TARGET} shrink-0`}>
+            Retry
+          </button>
+        </div>
       )}
 
       {record && (
@@ -112,23 +132,7 @@ export default function LibraryDetail({ item, onBack, onDeleted }: LibraryDetail
         </>
       )}
 
-      <div className="flex items-center justify-end gap-2 pt-1">
-        {deleteError && <span className="mr-auto px-1 text-[11px] text-danger/80">{deleteError}</span>}
-        {confirming && (
-          <button type="button" onClick={() => setConfirming(false)} disabled={deleting} className={TEXT_BUTTON}>
-            Cancel
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={confirming ? handleDelete : () => setConfirming(true)}
-          disabled={deleting}
-          className={DANGER_TEXT_BUTTON}
-        >
-          {deleting ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
-          {deleting ? "Deleting" : confirming ? "Confirm delete" : "Delete"}
-        </button>
-      </div>
+      <DeleteControls key={item.id} id={item.id} onDeleted={onDeleted} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { TraitCategory, TraitVariant } from "@/types/traits";
-import { buildVariants } from "../traitBuilder";
+import { buildVariants } from "@/lib/seed/variants";
 import { HAIR_TITLES } from "./hair";
 import { HORNS_TITLES } from "./horns";
 import { OUTFIT_TITLES } from "./outfit";
@@ -10,13 +10,13 @@ import { SPECIAL_TITLES } from "./special";
 /**
  * Demon Lady character set — local trait data (replaces the old Supabase-backed tables).
  * Only the enabled categories (see GENERATOR_CONFIG.SEED.TRAIT_MAP) have data;
- * index order is preserved into base10_map / base36_map so existing seeds keep decoding the same way.
+ * a trait's code is its position in the list (see lib/seed/variants.ts).
  */
 export const TRAIT_LIBRARY: Partial<Record<TraitCategory, TraitVariant[]>> = {
-  hair: buildVariants("hair", HAIR_TITLES),
-  horns: buildVariants("horns", HORNS_TITLES),
-  outfit: buildVariants("outfit", OUTFIT_TITLES),
-  pose: buildVariants("pose", POSE_TITLES),
-  skin: buildVariants("skin", SKIN_TITLES),
-  special: buildVariants("special", SPECIAL_TITLES),
+  hair: buildVariants(HAIR_TITLES),
+  horns: buildVariants(HORNS_TITLES),
+  outfit: buildVariants(OUTFIT_TITLES),
+  pose: buildVariants(POSE_TITLES),
+  skin: buildVariants(SKIN_TITLES),
+  special: buildVariants(SPECIAL_TITLES),
 };

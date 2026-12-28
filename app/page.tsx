@@ -1,143 +1,129 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { hasRunnablePhase } from "@/lib/flow/phases";
-import { buildSelectionGroups } from "@/lib/flow/selection";
-import { GENERATOR_CONFIG } from "@/lib/seed/config";
-import { DEFAULT_ASPECT_RATIO_ID } from "@/lib/image/aspectRatio";
-import { buildImagePrompt } from "@/lib/prompt/promptBuilder";
-import type { PromptRequirements } from "@/lib/prompt/rules";
-import { DEFAULT_ART_STYLE_ID, resolveSelection } from "@/lib/selection";
+import { useCallback, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import ControlsPanel from "@/components/controls/ControlsPanel";
-import type { SeedEditorHandle } from "@/components/controls/SeedEditor";
-import type { LogsView } from "@/components/view/LogsTab";
-import ViewPanel, { ViewTab } from "@/components/view/ViewPanel";
-import SettingsModal from "@/components/dock/SettingsModal";
+import ErrorBoundary from "@/components/error/ErrorBoundary";
 import { Dock } from "@/components/dock/Dock";
-import { TraitTitles } from "@/types/data";
-import { useAppSettings } from "@/hooks/useAppSettings";
-import { useCharacterSeed } from "@/hooks/useCharacterSeed";
-import { useFlowPlan } from "@/hooks/useFlowPlan";
-import { useGeneration } from "@/hooks/useGeneration";
+import ViewPanel from "@/components/view/ViewPanel";
+import { useAppSettings } from "@/hooks/page/useAppSettings";
+import { useCharacterSeed } from "@/hooks/page/useCharacterSeed";
+import { useFlowPlan } from "@/hooks/page/useFlowPlan";
+import { useGeneration } from "@/hooks/page/useGeneration";
+import { useGeneratorDraft } from "@/hooks/page/useGeneratorDraft";
+import { useLeaveWarning } from "@/hooks/shared/useLeaveWarning";
+import { useStableCallback } from "@/hooks/shared/useStableCallback";
+import { useSubmitShortcut } from "@/hooks/shared/useSubmitShortcut";
+import { useViewNavigation } from "@/hooks/page/useViewNavigation";
+import { hasRunnablePhase } from "@/lib/flow/phases";
+import { outdatedPhases } from "@/lib/flow/status";
+import { isCompleteSeed } from "@/lib/seed/normalize";
+import type { FlowData } from "@/types/flow";
 
-export default function Home() {
-  const [comp, setComp] = useState<string>(GENERATOR_CONFIG.COMPOSITIONS[0].id);
-  const [ratioId, setRatioId] = useState(DEFAULT_ASPECT_RATIO_ID);
-  const [artStyleId, setArtStyleId] = useState(DEFAULT_ART_STYLE_ID);
-  const [traitTitles, setTraitTitles] = useState<TraitTitles | null>(null);
-  const [activeTab, setActiveTab] = useState<ViewTab>("logs");
-  const [logsView, setLogsView] = useState<LogsView>("log");
+// Only built when the settings are opened.
+const SettingsModal = dynamic(() => import("@/components/dock/settings/SettingsModal"));
+
+/**
+ * The generator: wires the character, the draft, the flow plan and the generation to the two panels.
+ *
+ * Layout: the panels sit side by side from md up and stack below that. On phones the preview fills the
+ * screen minus the room the floating dock takes (6rem: its height plus the gap), so its tabs have
+ * a fixed height to scroll within, and the page ends with padding so the dock never covers the last controls.
+ */
+export default function Page() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const { settings, saveSettings, envKeys, storedKeys } = useAppSettings();
+  const { run, generate } = useGeneration(settings);
+  const isGenerating = run.running;
+  useLeaveWarning(isGenerating);
   const character = useCharacterSeed();
-  const { seed, body } = character;
-  const { settings, saveSettings, envKeys } = useAppSettings();
-  const generation = useGeneration(settings);
   const plan = useFlowPlan();
-  const seedEditorRef = useRef<SeedEditorHandle>(null);
+  const draft = useGeneratorDraft(character);
+  const view = useViewNavigation();
 
-  const selection = useMemo(() => resolveSelection(comp, artStyleId, ratioId), [comp, artStyleId, ratioId]);
-  const compositionLabel = selection.composition.label;
-  const artStyleLabel = selection.artStyle.label;
-  const ratioLabel = selection.ratio.label;
+  const { reroll } = character;
+  const { showForRun } = view;
+  const { buildInput } = draft;
+  const nothingToRun = !hasRunnablePhase(plan.blocked);
+  const seedIncomplete = !isCompleteSeed(character.seed);
 
-  const requirements = useMemo<PromptRequirements>(
+  // Stable, so a seed change doesn't re-render the dock.
+  const handleReroll = useStableCallback(() => {
+    if (!isGenerating) reroll();
+  });
+
+  const handleGenerate = useStableCallback(async () => {
+    if (isGenerating || (seedIncomplete && !nothingToRun)) return;
+    // With every phase blocked this lands on the flow view, which says why nothing runs.
+    showForRun();
+    if (!nothingToRun) await generate(buildInput(), plan.blocked);
+  });
+  useSubmitShortcut(handleGenerate, !settingsOpen);
+
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+  const flow = useMemo<FlowData>(
     () => ({
-      artStyleLabel,
-      artStyleDescription: selection.artStyle.description,
-      compositionLabel,
-      compositionId: comp,
+      ...run,
+      selectionGroups: draft.selectionGroups,
+      semiPrompt: draft.semiPrompt,
+      blocked: plan.blocked,
+      onToggleBlock: plan.toggle,
+      outdated: outdatedPhases(run.source, draft.semiPrompt, draft.output.ratioId),
     }),
-    [artStyleLabel, selection.artStyle.description, compositionLabel, comp]
+    [run, draft.selectionGroups, draft.semiPrompt, draft.output.ratioId, plan.blocked, plan.toggle]
   );
-  const semiPrompt = useMemo(() => buildImagePrompt({ ...requirements, traitTitles, body }), [requirements, traitTitles, body]);
-
-  const selectionGroups = useMemo(
-    () => buildSelectionGroups({ seed, compositionLabel, artStyleLabel, ratioLabel, traitTitles, body }),
-    [seed, compositionLabel, artStyleLabel, ratioLabel, traitTitles, body]
-  );
-
-  const controlsDisabled = generation.isGenerating;
-
-  const handleReroll = () => {
-    if (controlsDisabled) return;
-    seedEditorRef.current?.triggerRandomize();
-  };
-
-  // Dock's single "Generate" button: runs the phases that are not blocked. The Output tab shows the
-  // image as it comes; with image generation blocked there is nothing to show there, so the Flow does.
-  const handleGenerate = async () => {
-    if (plan.blocked.has("image")) {
-      setActiveTab("logs");
-      setLogsView("flow");
-    } else {
-      setActiveTab("output");
-    }
-    await generation.generate({ seed, semiPrompt, requirements, selection, traitTitles, body }, plan.blocked);
-  };
 
   return (
-    <div className="flex min-h-dvh flex-col gap-4 bg-background p-4 md:h-dvh md:flex-row xl:gap-6 xl:p-6  2xl:gap-8 2xl:p-8">
-      {/* Review panel — on top when stacked (mobile), on the left on desktop. On phones it fills the screen*/}
-      <section className="order-1 flex h-[calc(100dvh-6rem)] w-full flex-col md:order-1 md:h-full md:w-2/5">
-        <ViewPanel
-          seed={seed}
-          logsView={logsView}
-          onLogsViewChange={setLogsView}
-          flow={{
-            selectionGroups,
-            semiPrompt,
-            generatedPrompt: generation.generatedPrompt,
-            runs: generation.phaseRuns,
-            blocked: plan.blocked,
-            onToggleBlock: plan.toggle,
-            images: generation.images,
-            saveOutcome: generation.saveOutcome,
-            isGenerating: generation.isGenerating,
-          }}
-          onClearLogs={() => generation.clearLogs(seed)}
-          onUseSeed={character.setSeed}
-          activeTab={activeTab}
-          logs={generation.logs}
-          images={generation.images}
-          imageError={generation.imageError}
-        />
+    <main className="flex min-h-dvh flex-col gap-4 bg-background p-4 max-md:pb-22 md:h-dvh md:flex-row xl:gap-6 xl:p-6 2xl:gap-8 2xl:p-8">
 
+      <section
+        aria-label="Preview"
+        className="flex h-[calc(100dvh-6rem)] w-full flex-col md:h-full md:min-h-0 md:w-2/5"
+      >
+        <ViewPanel
+          flow={flow}
+          view={view}
+          onUseSeed={character.setSeed}
+        />
         <Dock
           onReroll={handleReroll}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={openSettings}
           onGenerate={handleGenerate}
-          isGenerating={generation.isGenerating}
-          nothingToRun={!hasRunnablePhase(plan.blocked)}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
+          isGenerating={isGenerating}
+          nothingToRun={nothingToRun}
+          seedIncomplete={seedIncomplete}
+          activeTab={view.activeTab}
+          onTabChange={view.selectTab}
         />
       </section>
 
-      {/* Control panel — below the review panel when stacked, on the right on desktop. */}
-      <section className="order-2 w-full md:order-2 md:h-full md:min-h-0 md:w-3/5 md:overflow-y-auto md:pt-2">
-        <ControlsPanel
-          character={character}
-          compositionId={comp}
-          onCompositionChange={setComp}
-          ratioId={ratioId}
-          onRatioChange={setRatioId}
-          artStyleId={artStyleId}
-          onArtStyleChange={setArtStyleId}
-          onResolvedTitles={setTraitTitles}
-          onRandomize={generation.logSeed}
-          seedEditorRef={seedEditorRef}
-          disabled={controlsDisabled}
-        />
+      <section
+        aria-label="Controls"
+        className="w-full md:h-full md:min-h-0 md:w-3/5 md:overflow-y-auto md:pt-2"
+      >
+        <ErrorBoundary>
+          <ControlsPanel
+            character={character}
+            output={draft.output}
+            disabled={isGenerating}
+          />
+        </ErrorBoundary>
       </section>
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        onSave={saveSettings}
-        envKeys={envKeys}
-      />
-    </div>
+      {settingsOpen && (
+        <ErrorBoundary onClose={closeSettings}>
+          <SettingsModal
+            onClose={closeSettings}
+            settings={settings}
+            storedKeys={storedKeys}
+            onSave={saveSettings}
+            envKeys={envKeys}
+          />
+        </ErrorBoundary>
+      )}
+    </main>
   );
 }

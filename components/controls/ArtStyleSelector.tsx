@@ -1,35 +1,24 @@
 "use client";
 
+import { memo } from "react";
 import { Palette } from "lucide-react";
-import { ART_STYLES } from "@/lib/artStyles";
-import TraitDropdown, { DropdownOption } from "./TraitDropdown";
+import Dropdown, { type DropdownOption } from "@/components/ui/inputs/Dropdown";
+import Section from "@/components/ui/layout/Section";
+import { ENABLED_ART_STYLES, type ArtStyleId } from "@/lib/options/artStyles";
 
 interface ArtStyleSelectorProps {
-  value: string;
-  onChange: (id: string) => void;
-  disable?: boolean;
+  value: ArtStyleId;
+  onChange: (id: ArtStyleId) => void;
+  disabled?: boolean;
 }
 
-const STYLE_OPTIONS: DropdownOption[] = ART_STYLES.filter((s) => s.enabled).map((s) => ({
-  value: s.id,
-  label: s.label.toUpperCase(),
-}));
+const OPTIONS: DropdownOption<ArtStyleId>[] = ENABLED_ART_STYLES.map((s) => ({ value: s.id, label: s.label, hint: s.summary }));
 
-export default function ArtStyleSelector({ value, onChange, disable = false }: ArtStyleSelectorProps) {
+/** The art style: the shared dropdown with each style described. */
+export default memo(function ArtStyleSelector({ value, onChange, disabled = false }: ArtStyleSelectorProps) {
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 px-1 text-muted">
-        <Palette size={12} className={disable ? "text-muted" : "text-accent"} />
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-foreground/90">Art Style</span>
-      </div>
-
-      <TraitDropdown
-        value={value}
-        options={STYLE_OPTIONS.length ? STYLE_OPTIONS : [{ value: "", label: "— NO STYLES ENABLED —" }]}
-        onChange={onChange}
-        disabled={disable}
-        accent
-      />
-    </div>
+    <Section icon={<Palette size={12} />} title="Art Style" dimmed={disabled}>
+      <Dropdown ariaLabel="Art style" value={value} options={OPTIONS} onChange={onChange} disabled={disabled} showHints />
+    </Section>
   );
-}
+});

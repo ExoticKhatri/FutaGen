@@ -1,136 +1,110 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { memo, useId, useLayoutEffect, useReducer, useRef, type ChangeEvent, type ClipboardEvent } from "react";
 import { Hash, RefreshCcw } from "lucide-react";
-import { generateRandomSeed } from "@/lib/seed/seedGen";
-
-/** What the parent can call on the editor through its ref. */
-export interface SeedEditorHandle {
-  triggerRandomize: () => void;
-}
+import { ICON_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
+import Section from "@/components/ui/layout/Section";
+import { normalizeSeed, normalizedCaret } from "@/lib/seed/normalize";
+import CopyButton from "@/components/ui/inputs/CopyButton";
 
 interface SeedEditorProps {
-  onSeedUpdate: (newSeed: string) => void;
-  currentSeed?: string; // Accept the external seed from the page
-  /** Required length for the current character count (version char + characterCount * UNIT_LENGTH) */
+  value: string;
+  onChange: (seed: string) => void;
+  /** The seed's full length (version char + characters × unit length). */
   maxLength: number;
-  /** How many characters the randomize button should generate traits for */
-  characterCount: number;
-  disable?: boolean;
-  /** Overrides the default full-random generator — lets the parent preserve
-   *  locked traits by re-applying them onto a freshly generated seed. */
-  buildRandomSeed?: () => string;
-  /** Called with every seed the randomize button (or a reroll) produces, including the first one. */
-  onRandomize?: (seed: string) => void;
+  onReroll: () => void;
+  /** Locks editing and rerolling (e.g. while generating); the seed stays selectable and copyable. */
+  disabled?: boolean;
 }
 
-const SeedEditor = forwardRef<SeedEditorHandle, SeedEditorProps>((props, ref) => {
-  const { onSeedUpdate, currentSeed, maxLength: MAX_LENGTH, characterCount, disable = false, buildRandomSeed, onRandomize } = props;
+const BUTTON = `${ICON_BUTTON} ${TOUCH_TARGET}`;
 
-  // Initialize with currentSeed if available, otherwise empty
-  const [internalSeed, setInternalSeed] = useState(currentSeed || "");
+/** The seed as editable text, with copy and reroll buttons. Fully controlled — the seed lives in useCharacterSeed. */
+export default memo(function SeedEditor({ value, onChange, maxLength, onReroll, disabled = false }: SeedEditorProps) {
+  const countId = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
+  // Where the caret should sit after the next render. React resets a controlled field's caret to the
+  // end whenever the text it shows differs from what was typed, so the caret is put back by hand.
+  const pendingCaret = useRef<number | null>(null);
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
 
-  const onSeedUpdateRef = useRef(onSeedUpdate);
+  useLayoutEffect(() => {
+    if (pendingCaret.current === null) return;
+    field.current?.setSelectionRange(pendingCaret.current, pendingCaret.current);
+    pendingCaret.current = null;
+  });
 
-  useEffect(() => {
-    onSeedUpdateRef.current = onSeedUpdate;
-  }, [onSeedUpdate]);
-
-  /**
-   * SYNC LOOP:
-   * This effect listens for changes to 'currentSeed' coming from the parent.
-   * If a trait selector updates the seed, this will update the text area.
-   */
-  // Tracks the last seed value we received from the parent so we can diff
-  // without adding internalSeed to the dep array (which would cause a loop).
-  const lastExternalSeed = useRef(currentSeed ?? "");
-
-  useEffect(() => {
-    if (currentSeed !== undefined && currentSeed !== lastExternalSeed.current) {
-      lastExternalSeed.current = currentSeed;
-      setInternalSeed(currentSeed);
-    }
-  }, [currentSeed]);
-
-  const handleRandomize = useCallback(() => {
-    if (disable) return;
-
-    const newSeed = buildRandomSeed ? buildRandomSeed() : generateRandomSeed(characterCount);
-    setInternalSeed(newSeed);
-    onSeedUpdateRef.current(newSeed);
-    onRandomize?.(newSeed);
-  }, [disable, characterCount, buildRandomSeed, onRandomize]);
-
-  useImperativeHandle(ref, () => ({
-    triggerRandomize: () => {
-      handleRandomize();
-    },
-  }));
-
-  // Only trigger initial randomize if the seed is currently empty
-  useEffect(() => {
-    if (!internalSeed && !disable) {
-      handleRandomize();
-    }
-  }, [handleRandomize, internalSeed, disable]);
-
-  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const rawValue = e.target.value
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "")
-      .slice(0, MAX_LENGTH);
-
-    setInternalSeed(rawValue);
-    onSeedUpdate(rawValue);
+  const commit = (next: string, caret: number) => {
+    pendingCaret.current = caret;
+    onChange(next);
+    rerender(); // also runs when `next` equals the current seed, so a rejected keystroke can't move the caret
   };
 
-  return (
-    <section className="relative group w-full">
-      <div className="flex items-center justify-between mb-3 px-1">
-        <div className="flex items-center gap-2">
-          <Hash size={12} className={disable ? "text-muted" : "text-accent"} />
-          <h2 className="text-[10px] uppercase text-foreground/90 font-bold tracking-[0.2em]">
-            Entropy Hash
-          </h2>
-        </div>
-      </div>
+  const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    const { value: raw, selectionStart } = e.target;
+    commit(normalizeSeed(raw, maxLength), normalizedCaret(raw, selectionStart, maxLength));
+  };
 
-      <div className={`relative overflow-hidden rounded-[18px] border transition-all ${
-        disable
-          ? "border-border bg-surface-raised/50 cursor-not-allowed"
-          : "border-border bg-surface-raised focus-within:border-accent/30"
-      }`}>
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const { selectionStart, selectionEnd } = e.currentTarget;
+    const pasted = normalizeSeed(e.clipboardData.getData("text"), maxLength);
+    e.preventDefault();
+    if (disabled) return;
+    const next = normalizeSeed(value.slice(0, selectionStart) + pasted + value.slice(selectionEnd), maxLength);
+    commit(next, Math.min(selectionStart + pasted.length, next.length));
+  };
+
+  const incomplete = value.length > 0 && value.length < maxLength;
+
+  return (
+    <Section icon={<Hash size={12} />} title="Seed" dimmed={disabled} aligned>
+      <div
+        className={`relative overflow-hidden rounded-xl border border-border bg-surface-raised/60 transition-colors focus-within:border-accent/40 ${
+          disabled ? "opacity-60" : ""
+        }`}
+      >
         <textarea
-          value={internalSeed}
+          ref={field}
+          value={value}
           onChange={handleChange}
-          disabled={disable}
-          className="w-full h-22 md:h-26 xl:h-22 bg-transparent p-4 pb-12 text-[14px] md:text-[12px] xl:text-[14px] font-mono text-accent leading-relaxed uppercase outline-none resize-none selection:bg-accent/20 disabled:cursor-not-allowed"
+          onPaste={handlePaste}
+          readOnly={disabled}
+          aria-label="Seed"
+          aria-describedby={countId}
           spellCheck={false}
-          placeholder={disable ? "SYSTEM_LOCKED..." : "AWAITING_SYSTEM_SEED..."}
+          autoCapitalize="off"
+          autoCorrect="off"
+          autoComplete="off"
+          placeholder={disabled ? "Locked while generating" : "Enter a seed"}
+          className="h-22 w-full resize-none bg-transparent p-3 pb-10 font-mono text-[12px] leading-relaxed text-foreground/90 outline-none placeholder:text-muted read-only:cursor-default md:h-full md:min-h-26 md:text-[11px] xl:min-h-22 xl:text-[12px]"
         />
 
-        <div className="absolute bottom-3 right-3 z-10">
+        <span
+          id={countId}
+          className={`pointer-events-none absolute bottom-3 left-3 font-mono text-[10px] ${incomplete ? "text-danger/80" : "text-muted"}`}
+        >
+          <span aria-hidden="true">
+            {value.length}/{maxLength}
+          </span>
+          <span className="sr-only">
+            {value.length} of {maxLength} characters
+          </span>
+        </span>
+
+        <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-1.5">
+          <CopyButton text={value} label="Copy seed" />
           <button
             type="button"
-            onClick={handleRandomize}
-            disabled={disable}
-            title={disable ? "System Locked" : "Internal Randomize"}
-            className={`group flex p-2 items-center justify-center rounded-xl transition-all ${
-              disable
-                ? "bg-surface-raised text-muted border border-border cursor-not-allowed"
-                : "bg-accent/5 border border-accent/10 hover:bg-accent hover:text-accent-foreground"
-            }`}
+            onClick={onReroll}
+            disabled={disabled}
+            title={disabled ? "Locked while generating" : "Randomize"}
+            aria-label="Randomize seed"
+            className={`group ${BUTTON}`}
           >
-            <RefreshCcw
-              size={14}
-              className={disable ? "" : "group-hover:rotate-180 transition-transform duration-700 ease-in-out"}
-            />
+            <RefreshCcw size={11} className="transition-transform duration-500 group-enabled:group-hover:rotate-180" />
           </button>
         </div>
       </div>
-    </section>
+    </Section>
   );
 });
-
-SeedEditor.displayName = "SeedEditor";
-export default SeedEditor;

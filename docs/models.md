@@ -5,7 +5,7 @@ OpenAI section is also mirrored in `todo.md`.
 
 ## OpenAI — GPT Image (`POST /v1/images/generations`)
 
-Current model in `lib/openaiImage.ts`: `gpt-image-2.6-sunburst`.
+Current model in `lib/ai/image/openai.ts`: `gpt-image-2.6-sunburst`.
 
 | Model | Notes |
 | --- | --- |
@@ -39,7 +39,7 @@ Deprecated/not applicable: `style` (vivid/natural, legacy DALL·E), `response_fo
 
 `POST https://generativelanguage.googleapis.com/v1beta/interactions`
 Headers: `x-goog-api-key`, `Content-Type: application/json`, `Api-Revision: 2026-05-20`.
-Current model in `lib/geminiImage.ts`: `gemini-nano-banana-3`.
+Current model in `lib/ai/image/gemini.ts`: `gemini-nano-banana-3`.
 
 | Model | Notes | Max resolution |
 | --- | --- | --- |
@@ -75,3 +75,14 @@ Response: `steps[]` array; generated image is a `model_output` step's `content` 
 - **Gemini `aspect_ratio`**: a **named ratio token** (`"16:9"`, `"3:4"`, …) completely decoupled from `image_size` (`1K`/`2K`/`4K`/`8K`), which is a separate independent resolution-tier parameter.
 
 So a Control Panel selector has to be designed per-provider: for OpenAI, picking an "aspect ratio" really means picking one of the fixed `size` strings (or building a custom `WxH`); for Gemini it means picking one of the 14 named ratio tokens, plus optionally a separate resolution tier. The closest shared ratios both support: **1:1, 3:2/2:3, and roughly 3:4/4:3** (OpenAI has no exact `3:4`/`4:3` string — its closest is `1024x1536`/`1536x1024`, i.e. 2:3/3:2). Gemini supports several ratios OpenAI has no equivalent for at all (`21:9`, `9:16`, `5:4`, `4:5`, `1:4`, `4:1`, `1:8`, `8:1`).
+
+## Text models (prompt enhancing)
+
+Checked against the providers' deprecation pages on 2026-12-28.
+
+| Provider | Model | Where | Notes |
+| --- | --- | --- | --- |
+| OpenAI | `gpt-6-luna` | `lib/ai/prompt/openai.ts`, override with `OPENAI_MODEL` | OpenAI's replacement for `gpt-4o`, which stops on 2027-01-14 |
+| Gemini | `gemini-3.8-flash` | `lib/ai/prompt/gemini.ts`, override with `GEMINI_MODEL` | `temperature` is deprecated for it; default thinking level is `medium` |
+
+Neither request sends `temperature`.

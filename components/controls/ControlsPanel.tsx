@@ -1,71 +1,47 @@
 "use client";
 
-import type { Ref } from "react";
-import type { CharacterSeed } from "@/hooks/useCharacterSeed";
-import { CHARACTER_COUNT } from "@/lib/seed/active";
-import { seedLengthForCount } from "@/lib/seed/seedEngine";
-import type { TraitTitles } from "@/types/data";
+import { memo } from "react";
+import type { CharacterSeed } from "@/hooks/page/useCharacterSeed";
+import type { OutputSettings } from "@/hooks/page/useGeneratorDraft";
+import { SEED_LENGTH } from "@/lib/seed/config";
 import ArtStyleSelector from "./ArtStyleSelector";
-import CompositionSelector from "./CompositionSelector";
+import BodyModifier from "./BodyModifier";
+import FramingSelector from "./FramingSelector";
 import RatioSelector from "./RatioSelector";
-import SeedEditor, { type SeedEditorHandle } from "./SeedEditor";
+import SeedEditor from "./SeedEditor";
 import TraitGrid from "./TraitGrid";
-import BodyPanel from "./body/BodyPanel";
 
 interface ControlsPanelProps {
   character: CharacterSeed;
-  compositionId: string;
-  onCompositionChange: (id: string) => void;
-  ratioId: string;
-  onRatioChange: (id: string) => void;
-  artStyleId: string;
-  onArtStyleChange: (id: string) => void;
-  onResolvedTitles: (titles: TraitTitles) => void;
-  /** Called with every rerolled seed, so the log can keep a history of them. */
-  onRandomize: (seed: string) => void;
-  /** Lets the Dock's reroll button trigger the seed editor's randomize. */
-  seedEditorRef: Ref<SeedEditorHandle>;
+  output: OutputSettings;
   disabled: boolean;
 }
 
-/** Everything the user picks: seed, framing, ratio, art style, body and traits. */
-export default function ControlsPanel({
-  character,
-  compositionId,
-  onCompositionChange,
-  ratioId,
-  onRatioChange,
-  artStyleId,
-  onArtStyleChange,
-  onResolvedTitles,
-  onRandomize,
-  seedEditorRef,
-  disabled,
-}: ControlsPanelProps) {
+/**
+ * Everything the user picks: seed, framing, ratio, art style, body and traits.
+ * The memo skips renders for generation progress; a seed change does re-render it.
+ */
+export default memo(function ControlsPanel({ character, output, disabled }: ControlsPanelProps) {
   return (
     <div className="space-y-6">
-      {/* Phones: stacked, each selector a single row. md+: seed, composition and ratio share one row, the
-          latter two as 2x2 grids (narrow columns at md, wider from xl). */}
-      <div className="space-y-6 md:grid md:grid-cols-[minmax(0,1fr)_7rem_7rem] xl:grid-cols-[minmax(0,1fr)_11rem_11rem] md:items-stretch md:gap-4 md:space-y-0">
+      {/* Phones: stacked. md+: one row. Each column spans a heading row and a content row, so they line up. */}
+      <div className="space-y-6 md:grid md:grid-cols-[minmax(0,1fr)_7rem_7rem] md:gap-x-4 md:gap-y-3 md:space-y-0 xl:grid-cols-[minmax(0,1fr)_11rem_11rem]">
         <SeedEditor
-          ref={seedEditorRef}
-          onSeedUpdate={character.setSeed}
-          currentSeed={character.seed}
-          maxLength={seedLengthForCount(CHARACTER_COUNT)}
-          characterCount={CHARACTER_COUNT}
-          disable={disabled}
-          buildRandomSeed={character.rerollSeed}
-          onRandomize={onRandomize}
+          value={character.seed}
+          onChange={character.setSeed}
+          maxLength={SEED_LENGTH}
+          onReroll={character.reroll}
+          disabled={disabled}
         />
 
-        <CompositionSelector activeId={compositionId} setComp={onCompositionChange} disable={disabled} />
+        <FramingSelector value={output.framingId} onChange={output.setFramingId} disabled={disabled} />
 
-        <RatioSelector activeId={ratioId} setRatio={onRatioChange} disable={disabled} />
+        <RatioSelector value={output.ratioId} onChange={output.setRatioId} disabled={disabled} />
       </div>
 
-      <ArtStyleSelector value={artStyleId} onChange={onArtStyleChange} disable={disabled} />
+      <ArtStyleSelector value={output.artStyleId} onChange={output.setArtStyleId} disabled={disabled} />
 
-      <BodyPanel
+      <BodyModifier
         body={character.body}
         metrics={character.bodyMetrics}
         onChange={character.changeBody}
@@ -75,12 +51,9 @@ export default function ControlsPanel({
       />
 
       <TraitGrid
-        seed={character.seed}
-        onSeedChange={character.setSeed}
-        characterCount={CHARACTER_COUNT}
-        activeCharacterIndex={0}
-        onActiveCharacterChange={() => {}}
-        onResolvedTitles={onResolvedTitles}
+        traits={character.traits}
+        onTraitChange={character.changeTrait}
+        onSpecialChange={character.changeSpecial}
         disabled={disabled}
         lockedCats={character.lockedCats}
         onToggleCatLock={character.toggleCatLock}
@@ -89,4 +62,4 @@ export default function ControlsPanel({
       />
     </div>
   );
-}
+});

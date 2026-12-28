@@ -60,13 +60,6 @@ export const GENERATOR_CONFIG = {
     },
   },
 
-  COMPOSITIONS: [
-    { id: 'full_body', label: 'Full Body' },
-    { id: 'mid_shot', label: 'Head to Knees' },
-    { id: 'portrait', label: 'Head to Hips'},
-    { id: 'close_up', label: 'Extreme Closeup'},
-  ],
-
   // Defined in lib/artStyles.ts and re-exported here so the rest of the
   // app still reads styles off GENERATOR_CONFIG.ART_STYLES as before.
   ART_STYLES,

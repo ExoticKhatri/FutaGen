@@ -1,28 +1,25 @@
 import type { BodyValues } from "@/lib/body/model";
-import type { AiProvider } from "@/lib/settings/appSettings";
-import type { TraitTitles } from "@/types/data";
+import type { Choice } from "@/types/choice";
+import type { LabelledRow } from "@/types/row";
+import type { AiProvider } from "@/lib/settings/providers";
+import type { TraitTitles } from "@/types/traits";
 
 /** Bump when the stored record shape changes, so old records can still be read. */
 export const LIBRARY_RECORD_VERSION = 1;
 
-interface Labeled {
-  id: string;
-  label: string;
-}
-
 /**
- * Everything the client knows about one generation — enough to read it back
- * and to rebuild it (seed + composition + style + ratio reproduce the semi prompt).
+ * Everything saved about one generation — enough to read it back
+ * and to rebuild it (seed + framing + style + ratio reproduce the semi prompt).
  */
 export interface GenerationMeta {
   seed: string;
-  composition: Labeled;
-  artStyle: Labeled;
-  ratio: Labeled;
+  framing: Choice;
+  artStyle: Choice;
+  ratio: Choice;
   /** Resolved trait titles per category (special traits are a list). */
   traits: TraitTitles;
   /** The raw seed-stored body values plus the readable label/value rows shown in the UI. */
-  body: { values: BodyValues; summary: [label: string, value: string][] };
+  body: { values: BodyValues; summary: readonly LabelledRow[] };
   /** The prompt assembled from the traits, before AI enhancement. */
   semiPrompt: string;
   /** The exact prompt the image model received. */
@@ -32,6 +29,9 @@ export interface GenerationMeta {
   promptProvider: AiProvider;
   imageProvider: AiProvider;
 }
+
+/** The part the browser describes. The server adds the rest itself, from what it really used. */
+export type GenerationDetails = Omit<GenerationMeta, "ratio" | "prompt" | "promptEnhanced" | "imageProvider">;
 
 export interface StoredImageInfo {
   publicId: string;
@@ -60,13 +60,17 @@ export interface GenerationRecord extends GenerationMeta {
 export interface LibraryItem {
   id: string;
   createdAt: string;
+  /** The full original. */
   url: string;
   thumbUrl: string;
+  previewUrl: string;
+  /** Saves the original instead of opening it. */
+  downloadUrl: string;
   width: number;
   height: number;
   seed: string;
   artStyle: string;
-  composition: string;
+  framing: string;
   ratio: string;
 }
 
@@ -74,6 +78,8 @@ export interface LibraryPage {
   items: LibraryItem[];
   nextCursor: string | null;
   error: string | null;
+  /** The cursor is no longer valid, so the list has to be loaded from the top again. */
+  expired?: boolean;
 }
 
 export interface LibraryRecordResult {
@@ -89,4 +95,6 @@ export interface SaveOutcome {
 
 export interface DeleteResult {
   error: string | null;
+  /** The PIN was not accepted, so a remembered one should be forgotten. */
+  pinRejected?: boolean;
 }
