@@ -10,7 +10,8 @@ export const DEFAULT_OPENAI_IMAGE_MODEL = "gpt-image-2.6-sunburst";
 const IMAGES_URL = "https://api.openai.com/v1/images/generations";
 
 /** Calls the OpenAI Images API once, for all the images together. */
-export async function requestOpenAiImages({ prompt, apiKey, model, count, aspectRatioId }: ImageRequest): Promise<GenerateImageResult> {
+export async function requestOpenAiImages({ prompt, apiKey, model, count, aspectRatioId, large }: ImageRequest): Promise<GenerateImageResult> {
+  const { openaiSize, openaiLargeSize } = aspectRatioById(aspectRatioId);
   const { json, error } = await requestAi<{ data?: { b64_json?: string }[] }>({
     provider: "openai",
     url: IMAGES_URL,
@@ -19,7 +20,7 @@ export async function requestOpenAiImages({ prompt, apiKey, model, count, aspect
     body: {
       model,
       prompt,
-      size: aspectRatioById(aspectRatioId).openaiSize,
+      size: (large && openaiLargeSize) || openaiSize,
       quality: "high",
       // Left on "auto" the model sometimes returns a cut-out with a transparent background.
       background: "opaque",

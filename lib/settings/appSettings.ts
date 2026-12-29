@@ -1,4 +1,5 @@
 import { clamp } from "@/utils/math";
+import { DEFAULT_BACKGROUND_ID, type BackgroundId } from "@/lib/options/background";
 import { DEFAULT_MODE_ID, type ModeId } from "@/lib/options/mode";
 import type { AiProvider } from "./providers";
 
@@ -8,6 +9,8 @@ import type { AiProvider } from "./providers";
  */
 export interface AppSettings {
   mode: ModeId;
+  /** Kept while another mode is on, used only where the mode lets the user pick. */
+  background: BackgroundId;
   promptProvider: AiProvider;
   imageProvider: AiProvider;
   imageCount: number;
@@ -20,6 +23,7 @@ const DEFAULT_IMAGE_COUNT = 1;
 /** Simple pictures, GPT everywhere by default. */
 export const DEFAULT_SETTINGS: AppSettings = {
   mode: DEFAULT_MODE_ID,
+  background: DEFAULT_BACKGROUND_ID,
   promptProvider: "openai",
   imageProvider: "openai",
   imageCount: DEFAULT_IMAGE_COUNT,

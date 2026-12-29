@@ -3,6 +3,7 @@ import { getCloudinaryConfig, NOT_CONFIGURED_MESSAGE } from "@/lib/cloudinary/co
 import { deleteLibraryEntry } from "@/lib/cloudinary/delete";
 import { reportStorageError } from "@/lib/cloudinary/errors";
 import type { DeleteResult } from "@/types/library";
+import { profilePageCache } from "@/lib/dating/server/pageCache";
 import { checkDeletePin, type PinCheck } from "./deletePin";
 import { libraryPageCache } from "./pageCache";
 import type { RouteReply } from "./respond";
@@ -14,7 +15,7 @@ const PIN_REFUSALS: Record<Exclude<PinCheck, "ok">, RouteReply<DeleteResult>> = 
   unconfigured: { status: 503, body: { error: "Deleting is off: no delete PIN is set on the server." } },
 };
 
-/** Permanently removes one saved image together with all of its stored metadata. Needs the delete PIN. */
+/** Permanently removes one saved image together with its stored metadata and the demon made from it. Needs the delete PIN. */
 export async function removeLibraryEntry(id: string, pin: unknown): Promise<RouteReply<DeleteResult>> {
   const config = getCloudinaryConfig();
   if (!config) return { status: 503, body: { error: NOT_CONFIGURED_MESSAGE } };
@@ -28,5 +29,6 @@ export async function removeLibraryEntry(id: string, pin: unknown): Promise<Rout
     return { status: 502, body: { error: `Couldn't delete the image. ${reportStorageError("Library delete", error)}` } };
   } finally {
     libraryPageCache.clear();
+    profilePageCache.clear();
   }
 }

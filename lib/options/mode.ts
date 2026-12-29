@@ -1,5 +1,5 @@
 import type { Choice } from "@/types/choice";
-import type { TraitTitles } from "@/types/traits";
+import type { StandardTraitCategory, TraitTitles } from "@/types/traits";
 import type { AspectRatioId } from "./aspectRatio";
 import type { FramingId } from "./framing";
 
@@ -8,15 +8,22 @@ import type { FramingId } from "./framing";
  * lib/prompt/modes.ts. Everything that needs the list (settings, storage, library) reads it from here.
  */
 const DEFINITIONS = [
-  { id: "simple", label: "Simple", hint: "One picture, white background" },
+  { id: "simple", label: "Simple", hint: "One picture, on the background you pick", picksBackground: true },
   {
     id: "sheet",
     label: "Character sheet",
     hint: "Front, back, left and right, white background",
-    fixed: { framingId: "full_body", ratioId: "3:2", pose: "Four views" },
+    fixed: { framingId: "full_body", ratioId: "3:2", traits: { pose: "Four views" } },
     note: "Character sheet mode sets the framing, ratio and pose itself. Yours come back in the other modes.",
   },
-  { id: "post", label: "Post", hint: "One picture in a scene the AI invents" },
+  {
+    id: "profile",
+    label: "Profile",
+    hint: "5 to 7 dating photos in one image",
+    fixed: { framingId: "full_body", ratioId: "3:2", traits: { pose: "One per photo", outfit: "One per photo" } },
+    largeImage: true,
+    note: "Profile mode sets the framing, ratio, pose and outfit itself. Yours come back in the other modes.",
+  },
 ] as const;
 
 export type ModeId = (typeof DEFINITIONS)[number]["id"];
@@ -30,9 +37,13 @@ export interface Mode {
   fixed?: {
     framingId: FramingId;
     ratioId: AspectRatioId;
-    /** Shown in place of the pose, which is left out of the prompt. */
-    pose: string;
+    /** Traits left out of the prompt, with what the controls show in their place. */
+    traits: Partial<Record<StandardTraitCategory, string>>;
   };
+  /** The user picks what is behind her (background.ts); the other modes decide it themselves. */
+  picksBackground?: boolean;
+  /** Asks for more pixels, for an image that is cut up afterwards. */
+  largeImage?: boolean;
   /** Says in the controls what is fixed. */
   note?: string;
 }
@@ -55,7 +66,9 @@ export function modeRef(id: ModeId): Choice<ModeId> {
   return { id, label: modeById(id).label };
 }
 
-/** The traits that count in a mode: without the pose where the mode sets its own. */
+/** The traits that count in a mode: without the ones the mode sets itself. */
 export function traitsInMode(id: ModeId, titles: TraitTitles): TraitTitles {
-  return modeById(id).fixed ? { ...titles, pose: undefined } : titles;
+  const { fixed } = modeById(id);
+  if (!fixed) return titles;
+  return { ...titles, ...Object.fromEntries(Object.keys(fixed.traits).map((category) => [category, undefined])) };
 }

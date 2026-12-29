@@ -1,8 +1,8 @@
 import type { TraitCategory, TraitTitles } from "@/types/traits";
 import { buildBodySection } from "@/lib/body/prompt";
 import type { BodyValues } from "@/lib/body/model";
-import { MODE_PROMPTS } from "./modes";
-import { artStyleSentence, CLOTHING_RULE, cropRuleFor, type PromptRequirements } from "./rules";
+import { modePrompt } from "./modes";
+import { artStyleSentence, clothingRuleFor, cropRuleFor, type PromptRequirements } from "./rules";
 
 /** Reads a single trait's resolved title, falling back to a bracketed placeholder when unselected. */
 function traitValue(traitTitles: TraitTitles, key: TraitCategory, placeholder: string): string {
@@ -20,24 +20,24 @@ interface BuildImagePromptParams extends PromptRequirements {
 
 /** Fills the fixed semi-generated prompt template with the current manual selections. */
 export function buildImagePrompt({ traitTitles, body, skinSection, ...requirements }: BuildImagePromptParams): string {
-  const { mode, artStyleLabel, framingLabel, framingId } = requirements;
-  const { request, action, background } = MODE_PROMPTS[mode];
+  const { mode, backgroundId, artStyleLabel, framingLabel } = requirements;
+  const { request, action, background, clothing } = modePrompt(mode, backgroundId);
   const hair = traitValue(traitTitles, "hair", "[hair]");
   const horns = traitValue(traitTitles, "horns", "[horns]");
-  const outfit = traitValue(traitTitles, "outfit", "[clothing]");
+  const wearing = clothing ? "" : ` and she should be wearing ${traitValue(traitTitles, "outfit", "[clothing]")}`;
   const pose = traitValue(traitTitles, "pose", "[pose]");
   const special = traitValue(traitTitles, "special", "");
 
-  const cropRule = cropRuleFor(framingId, mode);
+  const cropRule = cropRuleFor(requirements);
   const artStyle = artStyleSentence(requirements);
 
   return `Imagine an original, highly detailed, high-resolution demon lady character in the ${artStyleLabel} art style, ${request(framingLabel)}.
 
 ART STYLE: ${artStyle}. Draw everything strictly in this style.
 
-Her hair should be ${hair}. Her horns should be ${horns} and she should be wearing ${outfit}.
+Her hair should be ${hair}. Her horns should be ${horns}${wearing}.
 
-CLOTHING: ${CLOTHING_RULE}
+CLOTHING: ${clothingRuleFor(requirements)}
 
 ${action(pose)}${special ? ` She also has ${special}.` : ""}
 

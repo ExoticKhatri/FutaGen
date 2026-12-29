@@ -1,5 +1,6 @@
 import "server-only";
 import { missingKeyMessage, resolveApiKey } from "@/lib/ai/keys";
+import type { BackgroundId } from "@/lib/options/background";
 import type { ModeId } from "@/lib/options/mode";
 import type { AiProvider } from "@/lib/settings/providers";
 import type { EnhancePromptResult } from "@/types/ai";
@@ -32,6 +33,7 @@ export async function enhanceWithProvider(
   provider: AiProvider,
   rawSemiPrompt: string,
   mode: ModeId,
+  backgroundId: BackgroundId,
   clientApiKey: string | undefined
 ): Promise<EnhancePromptResult> {
   const semiPrompt = rawSemiPrompt.trim();
@@ -39,5 +41,5 @@ export async function enhanceWithProvider(
   const apiKey = resolveApiKey(provider, clientApiKey);
   if (!apiKey) return { prompt: null, error: missingKeyMessage(provider) };
   const { model, request } = SETUPS[provider]();
-  return request({ systemPrompt: enhancerSystemPrompt(mode), semiPrompt, apiKey, model });
+  return request({ systemPrompt: enhancerSystemPrompt(mode, backgroundId), semiPrompt, apiKey, model });
 }

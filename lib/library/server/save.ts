@@ -19,6 +19,7 @@ interface BatchInfo {
 /** Uploads one image, then the JSON record that describes it. The image alone is still a usable library entry. */
 async function saveOne(
   config: CloudinaryConfig,
+  id: string,
   image: GeneratedImage,
   index: number,
   meta: GenerationMeta,
@@ -28,7 +29,6 @@ async function saveOne(
   const bytes = Buffer.from(image.imageBase64, "base64");
   if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) throw new StorageError("Image is empty or too large to save.");
 
-  const id = randomUUID();
   const uploaded = await uploadImage(config, id, bytes, image.mimeType, {
     id,
     seed: meta.seed,
@@ -60,12 +60,14 @@ export async function saveGeneration(images: GeneratedImage[], meta: GenerationM
   if (!config) return { saved: 0, error: NOT_CONFIGURED_MESSAGE };
 
   const batch: BatchInfo = { batchId: randomUUID(), batchSize: images.length, createdAt: new Date().toISOString() };
-  const results = await Promise.allSettled(images.map((image, index) => saveOne(config, image, index, meta, batch)));
+  const ids = images.map(() => randomUUID());
+  const results = await Promise.allSettled(images.map((image, index) => saveOne(config, ids[index], image, index, meta, batch)));
 
   // Even a failed save can have stored its image, so the list is always asked for again.
   libraryPageCache.clear();
 
   const failures = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
   const saved = results.length - failures.length;
-  return { saved, error: failures.length > 0 ? reportStorageError("Library save", failures[0].reason) : null };
+  const error = failures.length > 0 ? reportStorageError("Library save", failures[0].reason) : null;
+  return { saved, error, ids: ids.filter((_, i) => results[i].status === "fulfilled") };
 }

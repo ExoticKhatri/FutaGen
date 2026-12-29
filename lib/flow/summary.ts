@@ -16,10 +16,12 @@ interface SelectionInput {
 
 /** The trait-selection phase's output: setup, body and traits as three short label/value groups. */
 export function buildSelectionGroups(input: SelectionInput): SelectionGroups {
+  const { background } = input.selection;
   const groups: LabelledRow[][] = [
     [
       ["Seed", input.seed],
       ["Mode", input.selection.mode.label],
+      ...(background ? [["Background", background.label] as LabelledRow] : []),
       ["Framing", input.selection.framing.label],
       ["Style", input.selection.artStyle.label],
       ["Ratio", input.selection.ratio.label],

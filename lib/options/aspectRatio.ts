@@ -12,7 +12,7 @@ const PRESETS = [
   { id: "auto", label: "Auto", openaiSize: "auto" },
   { id: "1:1", label: "Square", openaiSize: "1024x1024", geminiRatio: "1:1" },
   { id: "2:3", label: "Portrait", openaiSize: "1024x1536", geminiRatio: "2:3" },
-  { id: "3:2", label: "Landscape", openaiSize: "1536x1024", geminiRatio: "3:2" },
+  { id: "3:2", label: "Landscape", openaiSize: "1536x1024", openaiLargeSize: "2304x1536", geminiRatio: "3:2" },
 ] as const;
 
 export type AspectRatioId = (typeof PRESETS)[number]["id"];
@@ -22,6 +22,8 @@ interface AspectRatioPreset {
   label: string;
   /** OpenAI `size` param (fixed pixel-dimension string, or `"auto"`) for this ratio */
   openaiSize: string;
+  /** The same ratio with more pixels, for a mode that needs them (`largeImage` in mode.ts). */
+  openaiLargeSize?: string;
   /** Gemini `aspect_ratio` named-ratio token — omitted for "auto" */
   geminiRatio?: string;
 }

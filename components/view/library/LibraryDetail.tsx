@@ -51,7 +51,7 @@ export default function LibraryDetail({ item, onBack, onPrevious, onNext, onDele
     ["Framing", item.framing],
     ["Ratio", item.ratio],
     ...(record
-      ? ([["Mode", record.mode?.label ?? modeRef(DEFAULT_MODE_ID).label], ["Prompt by", record.promptProvider], ["Image by", record.imageProvider]] as [string, string][])
+      ? ([["Mode", record.mode?.label ?? modeRef(DEFAULT_MODE_ID).label], ...(record.background ? [["Background", record.background.label]] : []), ["Prompt by", record.promptProvider], ["Image by", record.imageProvider]] as [string, string][])
       : []),
   ];
 

@@ -1,9 +1,11 @@
 import type { PhaseId, RunnablePhaseId } from "@/lib/flow/phases";
 import type { RunState } from "@/lib/flow/run";
 import type { SelectionGroups } from "@/lib/flow/summary";
+import type { ModeId } from "@/lib/options/mode";
 
 /** Everything the Flow tab shows about the current selection and the latest run. */
 export interface FlowData extends Omit<RunState, "source"> {
+  mode: ModeId;
   selectionGroups: SelectionGroups;
   semiPrompt: string;
   blocked: ReadonlySet<PhaseId>;

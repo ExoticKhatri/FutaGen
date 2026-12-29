@@ -1,15 +1,14 @@
 import "server-only";
 import { parseRecord } from "@/lib/library/server/parseRecord";
 import type { GenerationRecord, LibraryItem } from "@/types/library";
-import { type CloudinaryConfig, API_TIMEOUT_MS, LIBRARY_TAG, RECORD_FOLDER } from "./config";
+import { type CloudinaryConfig, API_TIMEOUT_MS, IMAGE_FOLDER, LIBRARY_TAG, RECORD_FOLDER } from "./config";
 import { StorageError, storageHttpError } from "./errors";
+import { fetchJson } from "./rawJson";
 import { basicAuthHeader } from "./signing";
 
 const LIBRARY_PAGE_SIZE = 24;
 const THUMB_TRANSFORM = "c_limit,w_480,f_auto,q_auto";
 const PREVIEW_TRANSFORM = "c_limit,w_1200,h_1200,f_auto,q_auto";
-/** A record is a few KB of text — anything far beyond that isn't ours. */
-const MAX_RECORD_BYTES = 512 * 1024;
 
 interface SearchResource {
   public_id: string;
@@ -35,7 +34,7 @@ function contextOf(resource: SearchResource): Record<string, string> {
 }
 
 /** A delivery URL with a transformation applied to it. */
-const transformed = (url: string, transform: string) => url.replace("/upload/", `/upload/${transform}/`);
+export const transformed = (url: string, transform: string) => url.replace("/upload/", `/upload/${transform}/`);
 
 export function toItem(resource: SearchResource): LibraryItem {
   const context = contextOf(resource);
@@ -85,25 +84,17 @@ export async function searchLibrary(
 
 const DAMAGED_RECORD = "The saved details of this image can't be read.";
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+/** The original of a saved image. `id` must already be validated as a UUID. */
+export async function fetchLibraryImage(config: CloudinaryConfig, id: string): Promise<Buffer> {
+  const url = `https://res.cloudinary.com/${config.cloudName}/image/upload/${IMAGE_FOLDER}/${id}`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(API_TIMEOUT_MS), cache: "no-store" });
+  if (!response.ok) throw storageHttpError(response.status, `image ${id}`);
+  return Buffer.from(await response.arrayBuffer());
 }
 
 /** Reads one record's JSON from the CDN. `id` must already be validated as a UUID. */
 export async function fetchRecord(config: CloudinaryConfig, id: string): Promise<GenerationRecord> {
-  const url = `https://res.cloudinary.com/${config.cloudName}/raw/upload/${RECORD_FOLDER}/${id}.json`;
-  const response = await fetch(url, { signal: AbortSignal.timeout(API_TIMEOUT_MS), cache: "no-store" });
-  if (response.status === 404) {
-    throw new StorageError("No details were saved for this image.", `No record for ${id}`, "missing");
-  }
-  if (!response.ok) throw storageHttpError(response.status, "record");
-  const text = await response.text();
-  if (text.length > MAX_RECORD_BYTES) throw new StorageError(DAMAGED_RECORD, "Record is unexpectedly large.");
-  const record = parseRecord(parseJson(text), id);
+  const record = parseRecord(await fetchJson(config, `${RECORD_FOLDER}/${id}.json`, "No details were saved for this image."), id);
   if (!record) throw new StorageError(DAMAGED_RECORD, "Record is malformed.");
   return record;
 }

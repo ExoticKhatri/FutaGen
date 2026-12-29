@@ -1,4 +1,5 @@
 import type { DeleteResult, LibraryPage, LibraryRecordResult } from "@/types/library";
+import { markFeedChanged } from "./datingService";
 import { orElse, requestJson, UNREACHABLE_MESSAGE } from "./request";
 
 /**
@@ -19,8 +20,11 @@ export function fetchLibraryRecord(id: string): Promise<LibraryRecordResult> {
   return orElse(() => requestJson<LibraryRecordResult>(imageUrl(id)), { record: null, error: UNREACHABLE_MESSAGE });
 }
 
-export function removeLibraryImage(id: string, pin: string): Promise<DeleteResult> {
+/** Also removes the demon who was made from it. */
+export async function removeLibraryImage(id: string, pin: string): Promise<DeleteResult> {
   // The PIN goes in the body: addresses end up in logs.
   const init = { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) };
-  return orElse(() => requestJson<DeleteResult>(imageUrl(id), init), { error: UNREACHABLE_MESSAGE });
+  const result = await orElse(() => requestJson<DeleteResult>(imageUrl(id), init), { error: UNREACHABLE_MESSAGE });
+  if (!result.pinRejected) markFeedChanged();
+  return result;
 }

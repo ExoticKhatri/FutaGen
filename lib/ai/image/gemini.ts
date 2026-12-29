@@ -40,7 +40,7 @@ function findImage(response: InteractionResponse | null): InteractionContentBloc
 }
 
 /** Calls the Gemini Interactions API once, producing a single image. */
-async function requestOneImage({ prompt, apiKey, model, aspectRatioId }: ImageRequest): Promise<SingleImageResult> {
+async function requestOneImage({ prompt, apiKey, model, aspectRatioId, large }: ImageRequest): Promise<SingleImageResult> {
   // "auto" has no geminiRatio — aspect_ratio is left out so Gemini picks its own default.
   const geminiRatio = aspectRatioById(aspectRatioId).geminiRatio;
 
@@ -54,7 +54,7 @@ async function requestOneImage({ prompt, apiKey, model, aspectRatioId }: ImageRe
       model,
       input: [{ type: "text", text: prompt }],
       // "auto" lets the model return a transparent cut-out; the background must always be a solid fill.
-      response_format: { type: "image", background: "opaque", ...(geminiRatio ? { aspect_ratio: geminiRatio } : {}) },
+      response_format: { type: "image", background: "opaque", ...(geminiRatio ? { aspect_ratio: geminiRatio } : {}), ...(large ? { image_size: "2K" } : {}) },
     },
   });
   if (error !== null) return { image: null, error };

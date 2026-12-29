@@ -20,7 +20,17 @@ html:has(dialog:modal) {
   overflow: hidden;
 }
 
+/* Wide and tall enough for a card with space around it: not a phone, not even one held sideways. */
+@custom-variant roomy (@media (width >= 48rem) and (height >= 32rem));
+
 @theme inline {
+  --animate-glow-in: glow-in 600ms ease-out;
+  @keyframes glow-in {
+    from {
+      opacity: 0;
+    }
+  }
+
   --animate-tab-in: tab-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   @keyframes tab-in {
     from {

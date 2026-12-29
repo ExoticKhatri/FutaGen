@@ -58,7 +58,7 @@ export default memo(function ControlsPanel({ character, output, disabled }: Cont
 
       <TraitGrid
         traits={character.traits}
-        fixedPose={fixed?.pose}
+        fixedTraits={fixed?.traits}
         onTraitChange={character.changeTrait}
         onSpecialChange={character.changeSpecial}
         disabled={disabled}

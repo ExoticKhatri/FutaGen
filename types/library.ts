@@ -1,6 +1,7 @@
 import type { BodyValues } from "@/lib/body/model";
 import type { ArtStyleId } from "@/lib/options/artStyles";
 import type { FramingId } from "@/lib/options/framing";
+import type { BackgroundId } from "@/lib/options/background";
 import type { ModeId } from "@/lib/options/mode";
 import type { Choice } from "@/types/choice";
 import type { LabelledRow } from "@/types/row";
@@ -12,12 +13,14 @@ export const LIBRARY_RECORD_VERSION = 1;
 
 /**
  * Everything saved about one generation — enough to read it back
- * and to rebuild it (mode + seed + framing + style + ratio reproduce the semi prompt).
+ * and to rebuild it (mode + background + seed + framing + style + ratio reproduce the semi prompt).
  */
 export interface GenerationMeta {
   seed: string;
   /** Missing on images saved before there were modes; those are simple ones. */
   mode?: Choice;
+  /** Only in a mode where the user picks it, and missing on images saved before that was possible. */
+  background?: Choice;
   framing: Choice;
   artStyle: Choice;
   ratio: Choice;
@@ -39,6 +42,8 @@ export interface GenerationMeta {
 export interface GenerationDetails {
   seed: string;
   mode: ModeId;
+  /** Needed only in a mode where the user picks it. */
+  background?: BackgroundId;
   framingId: FramingId;
   artStyleId: ArtStyleId;
   semiPrompt: string;
@@ -103,6 +108,8 @@ export interface LibraryRecordResult {
 export interface SaveOutcome {
   saved: number;
   error: string | null;
+  /** The library ids of the images that were saved. */
+  ids?: string[];
 }
 
 export interface DeleteResult {

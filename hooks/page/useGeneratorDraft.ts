@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { buildSkinSection } from "@/lib/skin/prompt";
 import { DEFAULT_ART_STYLE_ID, isArtStyleId, type ArtStyleId } from "@/lib/options/artStyles";
 import { DEFAULT_FRAMING_ID, isFramingId, type FramingId } from "@/lib/options/framing";
+import type { BackgroundId } from "@/lib/options/background";
 import { modeById, traitsInMode, type Mode, type ModeId } from "@/lib/options/mode";
 import { DEFAULT_ASPECT_RATIO_ID, isAspectRatioId, type AspectRatioId } from "@/lib/options/aspectRatio";
 import type { GenerationInput } from "@/lib/flow/run";
@@ -24,10 +25,10 @@ export interface OutputSettings {
 }
 
 /**
- * Everything the next generation will be built from: the mode and the three selectors (each remembered between visits)
+ * Everything the next generation will be built from: the mode, its background and the three selectors (each remembered between visits)
  * plus the character, turned into the semi prompt, the trait-selection summary and the run input.
  */
-export function useGeneratorDraft(character: CharacterSeed, modeId: ModeId) {
+export function useGeneratorDraft(character: CharacterSeed, modeId: ModeId, backgroundId: BackgroundId) {
   const { seed, body } = character;
   const allTitles = character.traits.titles;
   const traitTitles = useMemo(() => traitsInMode(modeId, allTitles), [modeId, allTitles]);
@@ -37,8 +38,8 @@ export function useGeneratorDraft(character: CharacterSeed, modeId: ModeId) {
   const [artStyleId, setArtStyleId] = usePersistedChoice(ART_STYLE_STORAGE_KEY, DEFAULT_ART_STYLE_ID, isArtStyleId);
 
   const selection = useMemo(
-    () => resolveSelection({ mode: modeId, framingId, artStyleId, ratioId }),
-    [modeId, framingId, artStyleId, ratioId]
+    () => resolveSelection({ mode: modeId, backgroundId, framingId, artStyleId, ratioId }),
+    [modeId, backgroundId, framingId, artStyleId, ratioId]
   );
   const output = useMemo<OutputSettings>(
     () => ({

@@ -1,25 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, HeartCrack } from "lucide-react";
+import { HeartCrack, Wand2 } from "lucide-react";
 import ErrorBoundary from "@/components/error/ErrorBoundary";
 import Empty from "@/components/ui/display/Empty";
 import { useProfiles } from "@/hooks/dating/useProfiles";
 import { TEXT_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
-import { FEED_FRAME } from "./frame";
+import { CAPS_LABEL } from "@/utils/labels";
+import { FEED_FRAME, GLASS_BUTTON } from "./frame";
 import ProfileFeed from "./ProfileFeed";
 
 function Feed() {
-  const { result, retry } = useProfiles();
+  const { result, retry, loadMore } = useProfiles();
 
   if (!result) {
     return (
-      <div role="status" className={`${FEED_FRAME} animate-pulse bg-surface`}>
+      <div role="status" className={`${FEED_FRAME} flex animate-pulse flex-col justify-end gap-3 bg-surface p-5`}>
+        <span className="h-9 w-40 rounded-lg bg-white/10" />
+        <span className="h-6 w-56 rounded-full bg-white/5" />
+        <span className="h-12 w-full rounded-lg bg-white/5" />
         <span className="sr-only">Loading profiles</span>
       </div>
     );
   }
-  if (result.profiles.length > 0) return <ProfileFeed profiles={result.profiles} />;
+  if (result.profiles.length > 0) {
+    // A new demon on top starts the feed from her.
+    return <ProfileFeed key={result.profiles[0].id} profiles={result.profiles} onNearEnd={loadMore} />;
+  }
   return (
     <Empty
       danger={!!result.error}
@@ -30,22 +37,23 @@ function Feed() {
         </button>
       }
     >
-      {result.error ?? "Nobody here yet. Generate some demons first."}
+      {result.error ?? "Nobody here yet. Generate a demon in Profile mode and she shows up here."}
     </Empty>
   );
 }
 
-/** The dating page. */
+/** The dating feed, with the way to the generator in the corner, where it stays off her face. */
 export default function DiscoverView() {
   return (
     <main className="relative flex h-dvh items-center justify-center overflow-hidden bg-background">
+      <h1 className="sr-only">futagen</h1>
       <Link
         href="/her"
-        aria-label="Back to the generator"
-        title="Back to the generator"
-        className="absolute left-3 top-6 z-10 flex size-11 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white/85 outline-none backdrop-blur-md transition-colors hover:border-accent/50 hover:text-accent focus-visible:ring-2 focus-visible:ring-accent/60 md:left-6"
+        aria-label="Generate"
+        className={`${CAPS_LABEL} ${GLASS_BUTTON} absolute right-3 top-7 z-10 flex size-11 gap-2 roomy:right-6 roomy:top-6 lg:w-auto lg:px-4`}
       >
-        <ArrowLeft size={18} />
+        <Wand2 size={16} />
+        <span className="hidden lg:inline">Generate</span>
       </Link>
       <ErrorBoundary>
         <Feed />

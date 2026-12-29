@@ -26,4 +26,20 @@ export const LIBRARY_TAG = "futagen";
 export const IMAGE_FOLDER = "futagen/images";
 export const RECORD_FOLDER = "futagen/records";
 
+/** The demons of the feed and their photos. Their own tags keep them out of the library. */
+export const PROFILE_TAG = "futagen_profile";
+export const PROFILE_FOLDER = "futagen/profiles";
+export const PHOTO_TAG = "futagen_photo";
+export const PHOTO_FOLDER = "futagen/photos";
+/**
+ * How the feed shows a photo: sharp on a phone or a card, never the full original. Made at upload, and always
+ * as stored (webp), because converting it when it is first opened leaves the card empty for seconds.
+ */
+export const PHOTO_TRANSFORM = "c_limit,h_1600,q_auto,w_1200";
+/** More than a collage ever has, so deleting a demon finds all of them. */
+export const MAX_PHOTOS = 10;
+
+/** Where one photo of a demon is stored; `number` starts at 1, her main photo. */
+export const photoPublicId = (id: string, number: number): string => `${PHOTO_FOLDER}/${id}-${number}`;
+
 export const API_TIMEOUT_MS = 60_000;

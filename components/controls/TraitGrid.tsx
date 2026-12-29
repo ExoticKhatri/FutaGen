@@ -102,8 +102,8 @@ const SpecialField = memo(function SpecialField({ slot, index, taken, locked, di
 
 interface TraitGridProps {
   traits: ResolvedTraits;
-  /** What the mode does instead of the picked pose; the pose can't be changed then. */
-  fixedPose?: string;
+  /** Traits the mode decides itself, with what to show for them; they can't be changed then. */
+  fixedTraits?: Partial<Record<StandardTraitCategory, string>>;
   onTraitChange: (category: StandardTraitCategory, index: number) => void;
   onSpecialChange: (slot: number, index: number | null) => void;
   disabled?: boolean;
@@ -117,7 +117,7 @@ interface TraitGridProps {
 /** The list traits: one dropdown per category, plus the special slots. */
 export default memo(function TraitGrid({
   traits,
-  fixedPose,
+  fixedTraits = {},
   onTraitChange,
   onSpecialChange,
   disabled = false,
@@ -129,9 +129,10 @@ export default memo(function TraitGrid({
   return (
     <Section icon={<Sliders size={12} />} title="Traits" dimmed={disabled} className="@container">
       <div className="grid grid-cols-2 gap-4 @xl:grid-cols-4">
-        {ENABLED_TRAITS.map((category) =>
-          category === "pose" && fixedPose ? (
-            <FixedField key={category} category={category} text={fixedPose} />
+        {ENABLED_TRAITS.map((category) => {
+          const fixed = fixedTraits[category];
+          return fixed ? (
+            <FixedField key={category} category={category} text={fixed} />
           ) : (
             <StandardField
               key={category}
@@ -142,8 +143,8 @@ export default memo(function TraitGrid({
               onChange={onTraitChange}
               onToggleLock={onToggleCatLock}
             />
-          )
-        )}
+          );
+        })}
 
         {Array.from({ length: SPECIAL_SLOTS }, (_, slot) => (
           <SpecialField

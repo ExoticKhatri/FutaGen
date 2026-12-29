@@ -2,6 +2,7 @@
 
 import { enhanceWithProvider } from "@/lib/ai/prompt/enhance";
 import type { EnhancePromptResult } from "@/types/ai";
+import { isBackgroundId } from "@/lib/options/background";
 import { isModeId } from "@/lib/options/mode";
 import { isAiProvider } from "@/lib/settings/providers";
 
@@ -14,9 +15,11 @@ export async function enhancePrompt(
   provider: string,
   semiPrompt: string,
   mode: string,
+  background: string,
   clientApiKey?: string
 ): Promise<EnhancePromptResult> {
   if (!isAiProvider(provider)) return { prompt: null, error: "Unknown prompt provider." };
   if (!isModeId(mode)) return { prompt: null, error: "Unknown generation mode." };
-  return enhanceWithProvider(provider, semiPrompt, mode, clientApiKey);
+  if (!isBackgroundId(background)) return { prompt: null, error: "Unknown background." };
+  return enhanceWithProvider(provider, semiPrompt, mode, background, clientApiKey);
 }

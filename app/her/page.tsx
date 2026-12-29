@@ -43,13 +43,13 @@ export default function HerPage() {
   useLeaveWarning(isGenerating);
   const character = useCharacterSeed();
   const plan = useFlowPlan();
-  const draft = useGeneratorDraft(character, settings.mode);
+  const draft = useGeneratorDraft(character, settings.mode, settings.background);
   const view = useViewNavigation();
 
   const { reroll } = character;
   const { showForRun } = view;
   const { buildInput } = draft;
-  const nothingToRun = !hasRunnablePhase(plan.blocked);
+  const nothingToRun = !hasRunnablePhase(settings.mode, plan.blocked);
   const seedIncomplete = !isCompleteSeed(character.seed);
 
   // Stable, so a seed change doesn't re-render the dock.
@@ -66,20 +66,20 @@ export default function HerPage() {
   useSubmitShortcut(handleGenerate, !settingsOpen);
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
-  const openDiscover = useCallback(() => router.push("/discover"), [router]);
   const openHome = useCallback(() => router.push("/"), [router]);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   const flow = useMemo<FlowData>(
     () => ({
       ...run,
+      mode: settings.mode,
       selectionGroups: draft.selectionGroups,
       semiPrompt: draft.semiPrompt,
       blocked: plan.blocked,
       onToggleBlock: plan.toggle,
-      outdated: outdatedPhases(run.source, draft.semiPrompt, draft.output.ratioId),
+      outdated: outdatedPhases(run.source, { seed: character.seed, semiPrompt: draft.semiPrompt, ratioId: draft.output.ratioId }),
     }),
-    [run, draft.selectionGroups, draft.semiPrompt, draft.output.ratioId, plan.blocked, plan.toggle]
+    [run, settings.mode, character.seed, draft.selectionGroups, draft.semiPrompt, draft.output.ratioId, plan.blocked, plan.toggle]
   );
 
   return (
@@ -97,7 +97,6 @@ export default function HerPage() {
         <Dock
           onReroll={handleReroll}
           onOpenSettings={openSettings}
-          onOpenDiscover={openDiscover}
           onOpenHome={openHome}
           onGenerate={handleGenerate}
           isGenerating={isGenerating}

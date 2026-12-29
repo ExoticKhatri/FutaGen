@@ -4,7 +4,8 @@ import { describeBody } from "@/lib/body/prompt";
 import { artStyleRef, isArtStyleId } from "@/lib/options/artStyles";
 import { aspectRatioRef, type AspectRatioId } from "@/lib/options/aspectRatio";
 import { framingRef, isFramingId } from "@/lib/options/framing";
-import { isModeId, modeRef, traitsInMode } from "@/lib/options/mode";
+import { backgroundRef, isBackgroundId } from "@/lib/options/background";
+import { isModeId, modeById, modeRef, traitsInMode } from "@/lib/options/mode";
 import { CHARACTER_INDEX, SEED_LENGTH } from "@/lib/seed/config";
 import { isCompleteSeed, normalizeSeed } from "@/lib/seed/normalize";
 import { readBody } from "@/lib/seed/seedEngine";
@@ -32,14 +33,16 @@ const isSeed = (value: unknown): value is string =>
  */
 export function parseGenerationMeta(input: unknown, used: UsedForGeneration): GenerationMeta | null {
   if (!isObject(input)) return null;
-  const { seed, mode, framingId, artStyleId, semiPrompt, promptProvider } = input;
+  const { seed, mode, background, framingId, artStyleId, semiPrompt, promptProvider } = input;
   if (!isSeed(seed) || !isModeId(mode) || !isFramingId(framingId) || !isArtStyleId(artStyleId) || !isAiProvider(promptProvider)) return null;
+  if (modeById(mode).picksBackground && !isBackgroundId(background)) return null;
   if (typeof semiPrompt !== "string" || semiPrompt.length > MAX_PROMPT) return null;
 
   const values = readBody(seed, CHARACTER_INDEX);
   return {
     seed,
     mode: modeRef(mode),
+    background: isBackgroundId(background) ? backgroundRef(mode, background) : undefined,
     framing: framingRef(framingId),
     artStyle: artStyleRef(artStyleId),
     ratio: aspectRatioRef(used.aspectRatioId),

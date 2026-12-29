@@ -7,7 +7,8 @@ const MIN_DELTA = 4;
 
 /**
  * One scroll of the wheel or trackpad is one step up or down. Left to the browser, a single wheel notch is
- * too short to reach the next page and springs back. Sideways trackpad scrolling stays native.
+ * too short to reach the next page and springs back. Sideways trackpad scrolling
+ * and anything marked `data-own-scroll` stay native.
  */
 export function useWheelSwipe(ref: RefObject<HTMLElement | null>, onStep: (by: 1 | -1) => void): void {
   const step = useEffectEvent(onStep);
@@ -20,6 +21,7 @@ export function useWheelSwipe(ref: RefObject<HTMLElement | null>, onStep: (by: 1
     const onWheel = (e: WheelEvent) => {
       // Ctrl and the wheel is the browser's zoom, Shift scrolls sideways.
       if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.target instanceof Element && e.target.closest("[data-own-scroll]")) return;
       e.preventDefault();
       if (e.timeStamp - lastAt > QUIET_MS) stepped = false;
       lastAt = e.timeStamp;

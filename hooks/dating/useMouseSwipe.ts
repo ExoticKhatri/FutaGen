@@ -51,7 +51,7 @@ export function useMouseSwipe(feedRef: RefObject<HTMLElement | null>): void {
 
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || e.button !== 0) return;
-      if (e.target instanceof Element && e.target.closest("button, a")) return;
+      if (e.target instanceof Element && e.target.closest("button, a, [data-own-scroll]")) return;
       drag = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startedAt: e.timeStamp, target: e.target };
     };
     const onMove = (e: PointerEvent) => {

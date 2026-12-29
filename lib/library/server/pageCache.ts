@@ -6,8 +6,8 @@ const KEEP_MS = 30_000;
 const SETTLE_MS = 10_000;
 const MAX_PAGES = 50;
 
-interface Entry {
-  page: Promise<LoadedPages>;
+interface Entry<T> {
+  page: Promise<T>;
   expiresAt: number;
 }
 
@@ -15,18 +15,18 @@ interface Entry {
  * Remembers library pages for a short time, so opening the tab is quick and reloading it over and over
  * doesn't use up Cloudinary's request limit. Requests for the same page at the same time share one call.
  */
-export function createPageCache(now: () => number = Date.now) {
-  const entries = new Map<string, Entry>();
+export function createPageCache<T = LoadedPages>(now: () => number = Date.now) {
+  const entries = new Map<string, Entry<T>>();
   let settledAt = 0;
 
   return {
-    get(cursor: string | null, load: () => Promise<LoadedPages>): Promise<LoadedPages> {
+    get(cursor: string | null, load: () => Promise<T>): Promise<T> {
       if (now() < settledAt) return load();
       const key = cursor ?? "";
       const known = entries.get(key);
       if (known && now() < known.expiresAt) return known.page;
 
-      const entry: Entry = { page: load(), expiresAt: now() + KEEP_MS };
+      const entry: Entry<T> = { page: load(), expiresAt: now() + KEEP_MS };
       entries.delete(key);
       entries.set(key, entry);
       const oldest = entries.keys().next().value;
@@ -46,5 +46,5 @@ export function createPageCache(now: () => number = Date.now) {
 }
 
 // Next can load this file once for the routes and once for the actions; both must share one cache.
-const shared = globalThis as typeof globalThis & { futagenLibraryPages?: ReturnType<typeof createPageCache> };
+const shared = globalThis as typeof globalThis & { futagenLibraryPages?: ReturnType<typeof createPageCache<LoadedPages>> };
 export const libraryPageCache = (shared.futagenLibraryPages ??= createPageCache());

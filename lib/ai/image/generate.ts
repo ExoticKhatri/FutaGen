@@ -13,6 +13,8 @@ export interface ImageRequest {
   model: string;
   count: number;
   aspectRatioId: AspectRatioId;
+  /** More pixels than usual, where the ratio has a larger size. */
+  large?: boolean;
 }
 
 interface ProviderSetup {

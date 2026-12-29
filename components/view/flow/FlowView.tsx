@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from "react";
+import ProfileDetails from "@/components/profile/ProfileDetails";
 import CopyButton from "@/components/ui/inputs/CopyButton";
 import Note from "@/components/ui/display/Note";
 import PromptText from "@/components/ui/display/PromptText";
 import Rows from "@/components/ui/display/Rows";
 import { useToggleSet } from "@/hooks/shared/useToggleSet";
-import { IDLE_RUNS, PHASES, type PhaseId } from "@/lib/flow/phases";
-import { newlyFinished, phaseStatus } from "@/lib/flow/status";
+import { IDLE_RUNS, PHASES, phasesIn, type PhaseId } from "@/lib/flow/phases";
+import { newlyFinished, phaseStatus, saveSummary } from "@/lib/flow/status";
 import type { FlowData } from "@/types/flow";
+import FeedPhotos from "./FeedPhotos";
 import ImageGrid from "./ImageGrid";
 import PhaseCard from "./PhaseCard";
 
@@ -16,8 +18,10 @@ interface FlowViewProps extends FlowData {
 
 /** The whole generation as a list of phases, each showing its own output and — where allowed — an on/off switch. */
 export default function FlowView({
+  mode,
   selectionGroups,
   semiPrompt,
+  profile,
   generatedPrompt,
   running,
   runs,
@@ -27,10 +31,11 @@ export default function FlowView({
   unusedPrompt,
   saveOutcome,
   shortfall,
+  feedPhotos,
   outdated,
   onOpenImage,
 }: FlowViewProps) {
-  // Cards start folded, except those that already have an image or a failure to show.
+  // Cards start folded, except those that already have a profile, an image or a failure to show.
   const [opened, toggleOpen, openAll] = useToggleSet<PhaseId>(() => newlyFinished(IDLE_RUNS, runs));
   // Opening them as a run gets there, during render so there is no folded frame first.
   const [seenRuns, setSeenRuns] = useState(runs);
@@ -40,6 +45,20 @@ export default function FlowView({
   }
 
   const blockedNote = (id: PhaseId) => <Note>{PHASES.find((phase) => phase.id === id)?.blockedNote}</Note>;
+
+  const profileBody = () => {
+    const { status, error } = runs.profile;
+    if (status === "running") return <Note>Writing her profile…</Note>;
+    if (status === "error") {
+      return (
+        <div className="space-y-1.5">
+          <Note danger>{error}</Note>
+          {!(blocked.has("enhance") && blocked.has("image")) && <Note>The pictures are made without her story.</Note>}
+        </div>
+      );
+    }
+    return profile ? <ProfileDetails profile={profile} /> : <Note>Not run yet.</Note>;
+  };
 
   const enhanceBody = () => {
     const { status, error } = runs.enhance;
@@ -73,7 +92,6 @@ export default function FlowView({
         {images.length > 0 && (
           <ImageGrid
             images={images}
-            saveOutcome={saveOutcome}
             shortfall={shortfall}
             earlier={status !== "done"}
             onOpen={onOpenImage}
@@ -81,6 +99,21 @@ export default function FlowView({
         )}
       </div>
     );
+  };
+
+  const uploadBody = () => {
+    const { status, error } = runs.upload;
+    if (status === "running") return <Note>Uploading to the library…</Note>;
+    if (status === "idle") return <Note>Not run yet. It needs a new image.</Note>;
+    return <Note danger={status === "error"}>{saveSummary(saveOutcome, images.length)?.text ?? error}</Note>;
+  };
+
+  const feedBody = () => {
+    const { status, error } = runs.feed;
+    if (status === "running") return <Note>Splitting the image and uploading her photos…</Note>;
+    if (status === "error") return <Note danger>{error}</Note>;
+    if (feedPhotos.length > 0) return <FeedPhotos photos={feedPhotos} />;
+    return blocked.has("upload") ? <Note>It needs the image in the library, and that upload is switched off.</Note> : <Note>Not run yet. It needs her profile and a new image.</Note>;
   };
 
   const bodies: Record<PhaseId, () => ReactNode> = {
@@ -92,8 +125,11 @@ export default function FlowView({
       </div>
     ),
     semi: () => <PromptText text={semiPrompt} />,
+    profile: () => (blocked.has("profile") ? blockedNote("profile") : profileBody()),
     enhance: () => (blocked.has("enhance") ? blockedNote("enhance") : enhanceBody()),
     image: imageBody,
+    upload: () => (blocked.has("upload") ? blockedNote("upload") : uploadBody()),
+    feed: () => (blocked.has("feed") ? blockedNote("feed") : feedBody()),
   };
 
   const actions: Partial<Record<PhaseId, ReactNode>> = {
@@ -105,13 +141,16 @@ export default function FlowView({
 
   // Which cards show something made from a selection that has since changed.
   const stale: Partial<Record<PhaseId, boolean>> = {
+    profile: outdated.profile && (profile !== null || runs.profile.status === "error"),
     enhance: outdated.enhance && (generatedPrompt !== null || runs.enhance.status === "error"),
     image: outdated.image && (images.length > 0 || runs.image.status === "error"),
+    upload: outdated.upload && runs.upload.status !== "idle",
+    feed: outdated.feed && (feedPhotos.length > 0 || runs.feed.status === "error"),
   };
 
   return (
     <div className="max-w-2xl space-y-2.5">
-      {PHASES.map((phase, index) => (
+      {phasesIn(mode).map((phase, index) => (
         <PhaseCard
           key={phase.id}
           index={index + 1}

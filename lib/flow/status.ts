@@ -1,8 +1,7 @@
-import type { AspectRatioId } from "@/lib/options/aspectRatio";
 import type { SaveOutcome } from "@/types/library";
 import type { Shortfall } from "@/types/output";
 import { isRunnable, type PhaseId, type PhaseRuns, type RunStatus, type RunnablePhaseId } from "./phases";
-import type { RunState } from "./run";
+import type { RunSource } from "./run";
 
 /** What a phase card's status icon shows: a run status, or "blocked" when the phase is switched off. */
 export type CardStatus = RunStatus | "blocked";
@@ -13,24 +12,27 @@ export function phaseStatus(id: PhaseId, runs: PhaseRuns, blocked: ReadonlySet<P
   return isRunnable(id) ? runs[id].status : "done";
 }
 
-/** Phases that have just got something to show: an image that arrived, or a failure. */
+/** Success here needs no more than the status icon, so the card stays folded. */
+const QUIET: ReadonlySet<RunnablePhaseId> = new Set<RunnablePhaseId>(["enhance", "upload"]);
+
+/** Phases that have just got something to show: a profile or an image that arrived, or a failure. */
 export function newlyFinished(previous: PhaseRuns, next: PhaseRuns): RunnablePhaseId[] {
   return (Object.keys(next) as RunnablePhaseId[]).filter((id) => {
     const { status } = next[id];
     if (status === previous[id].status) return false;
-    return status === "error" || (id === "image" && status === "done");
+    return status === "error" || (!QUIET.has(id) && status === "done");
   });
 }
 
-/** Which results no longer match the selection. The ratio only shapes the image; the prompt never mentions it. */
-export function outdatedPhases(
-  source: RunState["source"],
-  semiPrompt: string,
-  ratioId: AspectRatioId
-): Record<RunnablePhaseId, boolean> {
-  if (!source) return { enhance: false, image: false };
-  const enhance = source.semiPrompt !== semiPrompt;
-  return { enhance, image: enhance || source.ratioId !== ratioId };
+/**
+ * Which results no longer match the selection. The profile is only about the character, and the ratio only
+ * shapes the image; the prompt never mentions it.
+ */
+export function outdatedPhases(source: RunSource | null, now: RunSource): Record<RunnablePhaseId, boolean> {
+  if (!source) return { profile: false, enhance: false, image: false, upload: false, feed: false };
+  const enhance = source.semiPrompt !== now.semiPrompt;
+  const image = enhance || source.ratioId !== now.ratioId;
+  return { profile: source.seed !== now.seed, enhance, image, upload: image, feed: image };
 }
 
 /** Says so when fewer images arrived than were asked for. */

@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
-import { Check, ImageIcon, LayoutGrid, Settings, Sparkles, X } from "lucide-react";
+import { Check, ImageIcon, LayoutGrid, Settings, Wallpaper, Sparkles, X } from "lucide-react";
 import { PRIMARY_BUTTON, TOUCH_TARGET } from "@/utils/buttons";
 import SectionTitle from "@/components/ui/layout/SectionTitle";
 import type { KeyChanges } from "@/lib/settings/apiKeys";
 import { AI_PROVIDERS, PROVIDERS, type AiProvider, type EnvKeyAvailability } from "@/lib/settings/providers";
 import type { AppSettings } from "@/lib/settings/appSettings";
-import { MODES } from "@/lib/options/mode";
+import { BACKGROUNDS } from "@/lib/options/background";
+import { modeById, MODES } from "@/lib/options/mode";
 import ApiKeyField, { type KeyDraft } from "./ApiKeyField";
 import ChoicePicker from "./ChoicePicker";
 import ImageCountSlider from "./ImageCountSlider";
@@ -55,6 +56,7 @@ export default function SettingsModal({ onClose, settings, storedKeys, onSave, e
 
   const dirty =
     draft.mode !== settings.mode ||
+    draft.background !== settings.background ||
     draft.promptProvider !== settings.promptProvider ||
     draft.imageProvider !== settings.imageProvider ||
     draft.imageCount !== settings.imageCount ||
@@ -117,13 +119,24 @@ export default function SettingsModal({ onClose, settings, storedKeys, onSave, e
           Settings
         </SectionTitle>
 
-        <ChoicePicker
-          icon={LayoutGrid}
-          label="Mode"
-          options={MODES}
-          value={draft.mode}
-          onChange={(mode) => setDraft((d) => ({ ...d, mode }))}
-        />
+        <div className="space-y-3">
+          <ChoicePicker
+            icon={LayoutGrid}
+            label="Mode"
+            options={MODES}
+            value={draft.mode}
+            onChange={(mode) => setDraft((d) => ({ ...d, mode }))}
+          />
+          {modeById(draft.mode).picksBackground && (
+            <ChoicePicker
+              icon={Wallpaper}
+              label="Background"
+              options={BACKGROUNDS}
+              value={draft.background}
+              onChange={(background) => setDraft((d) => ({ ...d, background }))}
+            />
+          )}
+        </div>
 
         {AI_PROVIDERS.map((provider) => (
           <ApiKeyField
